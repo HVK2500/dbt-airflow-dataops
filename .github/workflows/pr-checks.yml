@@ -16,8 +16,9 @@ jobs:
           fetch-depth: 0
 
       - name: Check PR title format (Conventional Commits)
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
         run: |
-          PR_TITLE="${{ github.event.pull_request.title }}"
           if [[ ! "$PR_TITLE" =~ ^(feat|fix|docs|style|refactor|test|chore|ci|perf)(\(.+\))?: ]]; then
             echo "::error::PR title must follow Conventional Commits format (e.g. 'feat: add gold mart model')"
             exit 1

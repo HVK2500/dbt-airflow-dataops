@@ -51,8 +51,8 @@ jobs:
 
       - name: Install ODBC Driver 18 for SQL Server
         run: |
-          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
-          curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          curl --proto '=https' --tlsv1.2 -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+          curl --proto '=https' --tlsv1.2 -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
           sudo apt-get update
           sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
 
@@ -65,7 +65,7 @@ jobs:
             -p 1433:1433 \
             mcr.microsoft.com/mssql/server:2019-latest
 
-          curl -fsSL -o /tmp/AdventureWorks2014.bak \
+          curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/AdventureWorks2014.bak \
             https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks2014.bak
           docker cp /tmp/AdventureWorks2014.bak sqlserver:/tmp/AdventureWorks2014.bak
 
