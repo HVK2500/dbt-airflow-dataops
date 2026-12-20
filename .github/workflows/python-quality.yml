@@ -1,0 +1,41 @@
+name: Python Code Quality
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+    paths:
+      - '**.py'
+      - 'airflow/**'
+      - '.github/workflows/python-quality.yml'
+  pull_request:
+    branches: [main, develop]
+    paths:
+      - '**.py'
+      - 'airflow/**'
+  workflow_dispatch:
+
+jobs:
+  code-quality:
+    name: Check Python Code Quality
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install linters
+        run: pip install flake8 black
+
+      - name: Check Python syntax
+        run: python -m py_compile airflow/dags/*.py
+
+      - name: Run Black formatter check
+        run: black --check --line-length=120 airflow/dags/
+
+      - name: Run Flake8 linter
+        run: flake8 airflow/dags/ --max-line-length=120 --ignore=E203,W503 --count --statistics
