@@ -104,7 +104,8 @@ Orchestrates the end-to-end Medallion Architecture transformation pipeline on SQ
 6. **`dbt_test_singular`** — Runs cross-layer business logic & revenue reconciliation tests.
 7. **`dbt_docs_generate`** — Refreshes DBT catalog and lineage artifacts.
 
-**Schedule:** Daily (`@daily`) | **Retries:** 2 (5m exponential backoff) | **Alerting:** Logs + JSON alert file + optional Slack webhook (`SLACK_WEBHOOK_URL`).
+**Schedule:** Daily (`@daily`) | **Retries:** 2 (5m exponential backoff)
+**Alerting:** Logs + JSON alert file + optional Slack webhook (`SLACK_WEBHOOK_URL`).
 """
 
 default_args = {
