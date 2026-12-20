@@ -1,0 +1,1561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Automated DataOps Pipeline — Final Year Presentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ===========================================
+       THEME CUSTOM PROPERTIES (OBSIDIAN TELEMETRY)
+       Modify these variables to restyle the deck
+       =========================================== */
+    :root {
+      --stage-bg: #05080c;
+      --slide-bg: #0b0f14;
+      --surface: #121821;
+      --surface-elevated: #17202c;
+      --border: rgba(148, 163, 184, 0.16);
+      --border-strong: rgba(148, 163, 184, 0.30);
+
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-dim: #64748b;
+
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --emerald: #10b981;
+      --emerald-soft: rgba(16, 185, 129, 0.14);
+      --bronze: #d97706;
+      --silver: #cbd5e1;
+      --gold: #fbbf24;
+      --sky: #38bdf8;
+      --rose: #fb7185;
+
+      --font-display: 'Syne', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+      --font-mono: 'IBM Plex Mono', monospace;
+
+      --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+      --duration-normal: 0.6s;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    /* ===========================================
+       FIXED 16:9 STAGE: MANDATORY BASE STYLES
+       Include this ENTIRE file in every presentation.
+       Slides are authored at 1920×1080 and scaled as a whole.
+       =========================================== */
+
+    /* 1. Lock the browser viewport */
+    html,
+    body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+    }
+
+    /* 2. Full-window deck viewport */
+    .deck-viewport {
+      position: fixed;
+      inset: 0;
+      overflow: hidden;
+      background: var(--stage-bg, #000);
+    }
+
+    /* 3. Fixed 16:9 design canvas.
+       JavaScript sets transform: translate(...) scale(...). */
+    .deck-stage {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      transform-origin: 0 0;
+      background: var(--slide-bg, #fff);
+    }
+
+    /* 4. Slides stack inside the fixed stage.
+       Content must be laid out at 1920×1080, not reflowed per device. */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 1920px;
+      height: 1080px;
+      overflow: hidden;
+      display: block;
+      visibility: hidden;
+      opacity: 0;
+      pointer-events: none;
+      background: var(--slide-bg, #fff);
+    }
+
+    .slide.active,
+    .slide.visible {
+      visibility: visible;
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 1;
+    }
+
+    /* 5. Keep media inside authored slide bounds */
+    img,
+    video,
+    canvas,
+    svg {
+      max-width: 100%;
+      max-height: 100%;
+    }
+
+    /* 6. Presentation chrome stays outside the slide design system */
+    .deck-controls {
+      position: fixed;
+      left: 50%;
+      bottom: 22px;
+      transform: translateX(-50%);
+      z-index: 1000;
+    }
+
+    /* 7. Print one fixed-size slide per page */
+    @media print {
+      html,
+      body {
+        width: 1920px;
+        height: auto;
+        overflow: visible;
+        background: #fff;
+      }
+
+      .deck-viewport {
+        position: static;
+        overflow: visible;
+        background: #fff;
+      }
+
+      .deck-stage {
+        position: static;
+        width: auto;
+        height: auto;
+        transform: none !important;
+        background: none;
+      }
+
+      .slide {
+        position: relative;
+        display: block !important;
+        visibility: visible !important;
+        opacity: 1 !important;
+        pointer-events: auto !important;
+        width: 1920px;
+        height: 1080px;
+        break-after: page;
+        page-break-after: always;
+      }
+
+      .slide:last-child {
+        break-after: auto;
+        page-break-after: auto;
+      }
+
+      .deck-controls,
+      .edit-hotzone,
+      .edit-toggle,
+      .edit-toolbar,
+      .progress-track {
+        display: none !important;
+      }
+    }
+
+    /* 8. Reduced motion */
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.2s !important;
+      }
+    }
+
+    /* ===========================================
+       SLIDE CANVAS & ATMOSPHERE
+       =========================================== */
+    .slide {
+      background:
+        radial-gradient(circle at 84% 16%, rgba(245, 158, 11, 0.11) 0%, transparent 44%),
+        radial-gradient(circle at 12% 86%, rgba(16, 185, 129, 0.09) 0%, transparent 40%),
+        linear-gradient(to right, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.045) 1px, transparent 1px),
+        var(--slide-bg);
+      background-size: 100% 100%, 100% 100%, 64px 64px, 64px 64px, 100% 100%;
+      color: var(--text-primary);
+      font-family: var(--font-body);
+      transition: opacity 0.45s var(--ease-out-expo);
+    }
+
+    .slide-inner {
+      width: 1920px;
+      height: 1080px;
+      padding: 68px 104px 64px;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 36px;
+    }
+
+    /* ===========================================
+       SLIDE CHROME (HEADER & FOOTER)
+       =========================================== */
+    .slide-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 18px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 20px;
+    }
+
+    .slide-header .section-tag {
+      color: var(--amber);
+      font-weight: 600;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 18px;
+      background: var(--emerald-soft);
+      border: 1px solid rgba(16, 185, 129, 0.36);
+      border-radius: 999px;
+      color: var(--emerald);
+      font-weight: 600;
+      font-size: 16px;
+      letter-spacing: 0.08em;
+    }
+
+    .pulse-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 12px var(--emerald);
+    }
+
+    .slide-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      color: var(--text-dim);
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      letter-spacing: 0.06em;
+    }
+
+    /* ===========================================
+       TYPOGRAPHY & REVEAL ANIMATIONS
+       =========================================== */
+    .kicker {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 16px;
+    }
+
+    h1.hero-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 92px;
+      line-height: 1.04;
+      letter-spacing: -0.03em;
+      margin-bottom: 28px;
+    }
+
+    h1.hero-title span,
+    h2.slide-title span {
+      color: var(--amber);
+    }
+
+    h2.slide-title {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 62px;
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      margin-bottom: 18px;
+    }
+
+    .lead-copy {
+      font-size: 27px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+      max-width: 1220px;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(26px);
+      transition: opacity var(--duration-normal) var(--ease-out-expo),
+                  transform var(--duration-normal) var(--ease-out-expo);
+    }
+
+    .slide.visible .reveal {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .d1 { transition-delay: 0.06s; }
+    .d2 { transition-delay: 0.14s; }
+    .d3 { transition-delay: 0.22s; }
+    .d4 { transition-delay: 0.30s; }
+    .d5 { transition-delay: 0.38s; }
+
+    /* ===========================================
+       REUSABLE LAYOUTS & COMPONENTS
+       =========================================== */
+    .slide-body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 36px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 36px;
+      align-items: stretch;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 28px;
+      align-items: stretch;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      align-items: stretch;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-top: 3px solid var(--amber);
+      border-radius: 14px;
+      padding: 32px 34px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .card.bronze { border-top-color: var(--bronze); }
+    .card.silver { border-top-color: var(--silver); }
+    .card.gold { border-top-color: var(--gold); }
+    .card.emerald { border-top-color: var(--emerald); }
+    .card.sky { border-top-color: var(--sky); }
+    .card.rose { border-top-color: var(--rose); }
+
+    .card-kicker {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-dim);
+    }
+
+    .card-title {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.15;
+    }
+
+    .card-text {
+      font-size: 22px;
+      line-height: 1.5;
+      color: var(--text-secondary);
+    }
+
+    .big-stat {
+      font-family: var(--font-display);
+      font-size: 68px;
+      font-weight: 800;
+      line-height: 1;
+      color: var(--amber);
+    }
+
+    .big-stat.emerald { color: var(--emerald); }
+    .big-stat.sky { color: var(--sky); }
+    .big-stat.gold { color: var(--gold); }
+
+    .mono-chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .chip {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: rgba(148, 163, 184, 0.10);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+    }
+
+    .chip.emerald {
+      background: var(--emerald-soft);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--emerald);
+    }
+
+    .chip.amber {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.35);
+      color: var(--amber);
+    }
+
+    .bullet-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .bullet-list li {
+      font-size: 23px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+      padding-left: 28px;
+      position: relative;
+    }
+
+    .bullet-list li::before {
+      content: "▸";
+      position: absolute;
+      left: 0;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .bullet-list li strong {
+      color: var(--text-primary);
+    }
+
+    /* ===========================================
+       DIAGRAM-SPECIFIC STYLES
+       =========================================== */
+    .arch-diagram {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 36px 40px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    .arch-row {
+      display: grid;
+      grid-template-columns: 1fr 56px 1fr 56px 1fr;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .arch-box {
+      background: var(--surface-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 24px 26px;
+    }
+
+    .arch-box h4 {
+      font-family: var(--font-display);
+      font-size: 26px;
+      margin-bottom: 8px;
+    }
+
+    .arch-box p {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .arrow-connector {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 32px;
+      color: var(--amber);
+      font-weight: 700;
+    }
+
+    .dag-flow {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 18px;
+    }
+
+    .dag-node {
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--amber);
+      border-radius: 10px;
+      padding: 20px 22px;
+    }
+
+    .dag-node.test { border-left-color: var(--emerald); }
+    .dag-node.meta { border-left-color: var(--sky); }
+
+    .dag-step {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-dim);
+      margin-bottom: 6px;
+    }
+
+    .dag-name {
+      font-family: var(--font-mono);
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .dag-sub {
+      font-size: 16px;
+      color: var(--text-secondary);
+    }
+
+    .challenge-row {
+      display: grid;
+      grid-template-columns: 0.9fr 1.1fr;
+      gap: 24px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px 30px;
+      align-items: center;
+    }
+
+    .challenge-prob {
+      border-right: 1px solid var(--border);
+      padding-right: 24px;
+    }
+
+    .badge-label {
+      font-family: var(--font-mono);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+      display: block;
+    }
+
+    .badge-label.problem { color: var(--rose); }
+    .badge-label.solution { color: var(--emerald); }
+
+    .challenge-text {
+      font-size: 21px;
+      line-height: 1.4;
+      color: var(--text-primary);
+    }
+
+    .challenge-sub {
+      font-size: 20px;
+      line-height: 1.45;
+      color: var(--text-secondary);
+    }
+
+    /* ===========================================
+       EXTERNAL CHROME (PROGRESS, NAV, INLINE EDIT)
+       =========================================== */
+    .progress-track {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.08);
+      z-index: 1001;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--amber), var(--emerald));
+      transition: width 0.35s var(--ease-out-expo);
+    }
+
+    .deck-controls {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(15, 23, 42, 0.85);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+      padding: 8px 18px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .nav-btn {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      cursor: pointer;
+      font-size: 16px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      transition: background 0.2s ease;
+    }
+
+    .nav-btn:hover {
+      background: rgba(245, 158, 11, 0.22);
+      color: var(--amber);
+    }
+
+    /* Inline Editing Hotzone & Toggle (JS-controlled hover) */
+    .edit-hotzone {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 80px;
+      height: 80px;
+      z-index: 10000;
+      cursor: pointer;
+    }
+
+    .edit-toggle {
+      position: fixed;
+      top: 16px;
+      left: 16px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease;
+      z-index: 10001;
+      background: rgba(18, 24, 33, 0.92);
+      color: var(--text-primary);
+      border: 1px solid var(--amber);
+      border-radius: 10px;
+      padding: 8px 14px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .edit-toggle.show,
+    .edit-toggle.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .edit-toggle.active {
+      background: var(--amber);
+      color: #0b0f14;
+      font-weight: 600;
+    }
+
+    body.editing-mode [contenteditable="true"] {
+      outline: 1px dashed rgba(245, 158, 11, 0.65);
+      outline-offset: 4px;
+      border-radius: 4px;
+      cursor: text;
+    }
+  </style>
+</head>
+<body>
+  <!-- Progress Bar (outside fixed stage) -->
+  <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+  <!-- Inline Edit Controls (JS hover hotzone + E key) -->
+  <div class="edit-hotzone" id="editHotzone"></div>
+  <button class="edit-toggle" id="editToggle" title="Toggle inline edit mode (E) — Ctrl+S to save">✎ Edit (E)</button>
+
+  <div class="deck-viewport">
+    <main class="deck-stage" id="deckStage">
+
+      <!-- ===========================================
+           SLIDE 01: TITLE SLIDE
+           =========================================== -->
+      <section class="slide active visible" data-title="Title">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">DATA ENGINEERING · DATAOPS CAPSTONE</span>
+            <div class="status-pill"><span class="pulse-dot"></span> 186 / 186 TESTS PASSING</div>
+          </header>
+
+          <div class="slide-body">
+            <div>
+              <div class="kicker reveal d1">SQL SERVER 2019 · DBT 1.8.7 · APACHE AIRFLOW · GITHUB ACTIONS</div>
+              <h1 class="hero-title reveal d2">Automated <span>DataOps</span><br />Pipeline Architecture</h1>
+              <p class="lead-copy reveal d3">
+                Production-grade Medallion transformations on AdventureWorks 2014 with layered Airflow orchestration, automated data quality gates, and zero-touch Dev/Prod deployment.
+              </p>
+            </div>
+
+            <div class="grid-4 reveal d4">
+              <div class="card bronze">
+                <div class="card-kicker">01 · BRONZE</div>
+                <div class="card-title">4 Views</div>
+                <div class="card-text">Raw ingestion &amp; 6 source freshness SLAs</div>
+              </div>
+              <div class="card silver">
+                <div class="card-kicker">02 · SILVER</div>
+                <div class="card-title">5 Models</div>
+                <div class="card-text">Cleaning, joins &amp; business logic rules</div>
+              </div>
+              <div class="card gold">
+                <div class="card-kicker">03 · GOLD</div>
+                <div class="card-title">5 Marts</div>
+                <div class="card-text">BI-ready KPIs &amp; customer segmentation</div>
+              </div>
+              <div class="card emerald">
+                <div class="card-kicker">04 · CI/CD</div>
+                <div class="card-title">4 Workflows</div>
+                <div class="card-text">Lint, real DB test, deploy &amp; auto-rollback</div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>HỒ VĂN KHẢI (23127059) · DATAOPS FINAL YEAR PROJECT</span>
+            <span>github.com/HVK2500/dbt-airflow-dataops · 01 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 02: PROJECT OVERVIEW & OBJECTIVES
+           =========================================== -->
+      <section class="slide" data-title="Project Overview">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">01 · PROJECT OVERVIEW</span>
+            <span>WHY DATAOPS MATTERS</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">PROBLEM STATEMENT &amp; MISSION</div>
+              <h2 class="slide-title">Bringing <span>DevOps Discipline</span> to Data Pipelines</h2>
+            </div>
+
+            <div class="grid-2 reveal d2">
+              <div class="card rose">
+                <div class="card-kicker">TRADITIONAL PAIN POINTS</div>
+                <div class="card-title">Fragile Manual Pipelines</div>
+                <ul class="bullet-list">
+                  <li><strong>Ad-hoc SQL scripts</strong> executed manually without version control or peer review.</li>
+                  <li><strong>Silent data corruption</strong> reaching executive BI dashboards undetected.</li>
+                  <li><strong>Environment drift</strong> between developer laptops and production schemas.</li>
+                </ul>
+              </div>
+
+              <div class="card emerald">
+                <div class="card-kicker">OUR DATAOPS SOLUTION</div>
+                <div class="card-title">Automated, Tested, Reproducible</div>
+                <ul class="bullet-list">
+                  <li><strong>Containerized stack</strong> running identically across macOS, Linux, and GitHub Actions.</li>
+                  <li><strong>Shift-left quality gates</strong> blocking bad SQL or broken revenue reconciliation at PR time.</li>
+                  <li><strong>Zero-touch deployment</strong> promoting code from <code>develop</code> to <code>prod</code> with rollback.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>ADVENTUREWORKS 2014 · END-TO-END AUTOMATION</span>
+            <span>02 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 03: SYSTEM & CONTAINER ARCHITECTURE
+           =========================================== -->
+      <section class="slide" data-title="System Architecture">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">02 · SYSTEM ARCHITECTURE</span>
+            <span>CONTAINERIZED TOPOLOGY</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">5 DOCKER SERVICES + GITHUB ACTIONS CLOUD RUNNERS</div>
+              <h2 class="slide-title">Unified <span>Data &amp; Orchestration</span> Topology</h2>
+            </div>
+
+            <div class="arch-diagram reveal d2">
+              <div class="arch-row">
+                <div class="arch-box" style="border-top: 3px solid var(--sky);">
+                  <h4>SQL Server 2019</h4>
+                  <p>AdventureWorks2014<br />Sales · Production · Person<br />Host :14330 → Internal :1433</p>
+                </div>
+                <div class="arrow-connector">⟶</div>
+                <div class="arch-box" style="border-top: 3px solid var(--amber);">
+                  <h4>DBT 1.8.7 Engine</h4>
+                  <p>dbt-sqlserver + ODBC 18<br />14 Medallion Models<br />186 Automated Data Tests</p>
+                </div>
+                <div class="arrow-connector">⟶</div>
+                <div class="arch-box" style="border-top: 3px solid var(--gold);">
+                  <h4>Target Schemas</h4>
+                  <p>dev: bronze / silver / gold<br />prod: prod_bronze / silver / gold<br />Interactive DBT Docs &amp; Lineage</p>
+                </div>
+              </div>
+
+              <div class="grid-2">
+                <div class="arch-box" style="border-left: 4px solid var(--emerald);">
+                  <h4>Apache Airflow (Webserver :8080 + Scheduler + PostgreSQL 13)</h4>
+                  <p>LocalExecutor orchestrating 10 layered tasks daily via Docker socket with retry backoff &amp; failure alerts.</p>
+                </div>
+                <div class="arch-box" style="border-left: 4px solid var(--amber);">
+                  <h4>GitHub Actions CI/CD + SonarCloud</h4>
+                  <p>Automated linting, live SQL Server CI testing, multi-environment CD, health checks, and automatic rollback.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>ISOLATED BRIDGE NETWORK: dbt_airflow_network</span>
+            <span>03 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 04: MEDALLION DATA ARCHITECTURE
+           =========================================== -->
+      <section class="slide" data-title="Medallion Architecture">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">03 · DBT DATA MODELS</span>
+            <span>MEDALLION LAYERING</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">14 MODELS · CLEAR SEPARATION OF CONCERNS</div>
+              <h2 class="slide-title">Three-Tier <span>Medallion</span> Data Warehouse</h2>
+            </div>
+
+            <div class="grid-3 reveal d2">
+              <div class="card bronze">
+                <div class="card-kicker">LAYER 01 · MATERIALIZED AS VIEWS</div>
+                <div class="card-title">Bronze (Raw Staging)</div>
+                <div class="card-text">Standardizes raw AdventureWorks tables and enforces 6 source freshness SLAs.</div>
+                <div class="mono-chip-row">
+                  <span class="chip">brnz_customers</span>
+                  <span class="chip">brnz_products</span>
+                  <span class="chip">brnz_sales_orders</span>
+                  <span class="chip">brnz_example</span>
+                </div>
+              </div>
+
+              <div class="card silver">
+                <div class="card-kicker">LAYER 02 · CLEANED TABLES &amp; VIEWS</div>
+                <div class="card-title">Silver (Business Logic)</div>
+                <div class="card-text">Applies null handling, derived pricing, Online/Offline channels, and entity metrics.</div>
+                <div class="mono-chip-row">
+                  <span class="chip">slvr_customers</span>
+                  <span class="chip">slvr_products</span>
+                  <span class="chip">slvr_sales_orders</span>
+                  <span class="chip">slvr_customer_metrics</span>
+                  <span class="chip">slvr_product_performance</span>
+                </div>
+              </div>
+
+              <div class="card gold">
+                <div class="card-kicker">LAYER 03 · MATERIALIZED AS TABLES</div>
+                <div class="card-title">Gold (Analytics Marts)</div>
+                <div class="card-text">Pre-aggregated KPI tables optimized for BI dashboards, LTV tiers, and daily revenue.</div>
+                <div class="mono-chip-row">
+                  <span class="chip amber">gld_sales_summary</span>
+                  <span class="chip amber">gld_customer_metrics</span>
+                  <span class="chip amber">gld_customer_analytics</span>
+                  <span class="chip amber">gld_product_performance</span>
+                  <span class="chip amber">gld_product_analytics</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>FULL BUILD EXECUTION TIME: 2.02 SECONDS (4 THREADS)</span>
+            <span>04 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 05: AUTOMATED TESTING FRAMEWORK
+           =========================================== -->
+      <section class="slide" data-title="Automated Testing">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">04 · AUTOMATED TESTING</span>
+            <span>DATA QUALITY FRAMEWORK</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">ZERO SILENT FAILURES · 100% MODEL COVERAGE</div>
+              <h2 class="slide-title"><span>186 Automated Tests</span> Across 4 Quality Pillars</h2>
+            </div>
+
+            <div class="grid-4 reveal d2">
+              <div class="card emerald">
+                <div class="big-stat emerald">150+</div>
+                <div class="card-title">Schema Tests</div>
+                <div class="card-text"><code>not_null</code>, <code>unique</code>, foreign-key <code>relationships</code>, <code>accepted_values</code>, and composite keys.</div>
+              </div>
+
+              <div class="card">
+                <div class="big-stat">4</div>
+                <div class="card-title">Custom Generic</div>
+                <div class="card-text"><code>positive_value</code>, <code>non_negative</code>, <code>date_not_in_future</code>, <code>column_gte_other_column</code>.</div>
+              </div>
+
+              <div class="card sky">
+                <div class="big-stat sky">2</div>
+                <div class="card-title">Singular Logic</div>
+                <div class="card-text">Cross-layer Gold vs. Silver revenue reconciliation (&le; 0.01) &amp; order/ship date logic.</div>
+              </div>
+
+              <div class="card gold">
+                <div class="big-stat gold">6</div>
+                <div class="card-title">Freshness SLAs</div>
+                <div class="card-text"><code>ModifiedDate</code> checks across Sales (24h), Person (24h), and Production (7d).</div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>ALL 186 DATA TESTS EXECUTE IN 3.83 SECONDS</span>
+            <span>05 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 06: APACHE AIRFLOW ORCHESTRATION
+           =========================================== -->
+      <section class="slide" data-title="Airflow Orchestration">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">05 · ORCHESTRATION</span>
+            <span>APACHE AIRFLOW DAG</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">DAG: dbt_transform · SCHEDULE: @daily · FAIL-FAST GATES</div>
+              <h2 class="slide-title">10-Task Layered <span>Medallion DAG</span></h2>
+            </div>
+
+            <div class="dag-flow reveal d2">
+              <div class="dag-node meta">
+                <div class="dag-step">STEP 01</div>
+                <div class="dag-name">dbt_deps</div>
+                <div class="dag-sub">Install dbt_utils</div>
+              </div>
+              <div class="dag-node meta">
+                <div class="dag-step">STEP 02</div>
+                <div class="dag-name">source_freshness</div>
+                <div class="dag-sub">Check 6 source SLAs</div>
+              </div>
+              <div class="dag-node">
+                <div class="dag-step">STEP 03</div>
+                <div class="dag-name">dbt_run_bronze</div>
+                <div class="dag-sub">Build 4 Bronze views</div>
+              </div>
+              <div class="dag-node test">
+                <div class="dag-step">STEP 04</div>
+                <div class="dag-name">dbt_test_bronze</div>
+                <div class="dag-sub">Gate Bronze quality</div>
+              </div>
+              <div class="dag-node">
+                <div class="dag-step">STEP 05</div>
+                <div class="dag-name">dbt_run_silver</div>
+                <div class="dag-sub">Build 5 Silver models</div>
+              </div>
+              <div class="dag-node test">
+                <div class="dag-step">STEP 06</div>
+                <div class="dag-name">dbt_test_silver</div>
+                <div class="dag-sub">Gate Silver quality</div>
+              </div>
+              <div class="dag-node">
+                <div class="dag-step">STEP 07</div>
+                <div class="dag-name">dbt_run_gold</div>
+                <div class="dag-sub">Build 5 Gold marts</div>
+              </div>
+              <div class="dag-node test">
+                <div class="dag-step">STEP 08</div>
+                <div class="dag-name">dbt_test_gold</div>
+                <div class="dag-sub">Gate Gold marts</div>
+              </div>
+              <div class="dag-node test">
+                <div class="dag-step">STEP 09</div>
+                <div class="dag-name">dbt_test_singular</div>
+                <div class="dag-sub">Revenue reconciliation</div>
+              </div>
+              <div class="dag-node meta">
+                <div class="dag-step">STEP 10</div>
+                <div class="dag-name">dbt_docs_generate</div>
+                <div class="dag-sub">Refresh catalog &amp; lineage</div>
+              </div>
+            </div>
+
+            <div class="mono-chip-row reveal d3">
+              <span class="chip amber">Retries: 2 (5m exponential backoff)</span>
+              <span class="chip emerald">on_failure_callback: JSON Audit Log + Slack Webhook</span>
+              <span class="chip">max_active_runs = 1 · catchup = False</span>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>AIRFLOW UI: http://localhost:8080 · ZERO DAG IMPORT ERRORS</span>
+            <span>06 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 07: CI/CD & DEPLOYMENT AUTOMATION
+           =========================================== -->
+      <section class="slide" data-title="CI/CD Automation">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">06 · CI/CD AUTOMATION</span>
+            <span>GITHUB ACTIONS &amp; GITFLOW</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">CONTINUOUS INTEGRATION + CONTINUOUS DEPLOYMENT</div>
+              <h2 class="slide-title">Zero-Touch <span>Dev &amp; Prod</span> Delivery</h2>
+            </div>
+
+            <div class="grid-2 reveal d2">
+              <div class="card sky">
+                <div class="card-kicker">CONTINUOUS INTEGRATION (ON PULL REQUEST)</div>
+                <div class="card-title">3 Automated Quality Workflows</div>
+                <ul class="bullet-list">
+                  <li><strong>dbt-ci.yml:</strong> SQLFluff T-SQL lint, live SQL Server 2019 restore, <code>dbt parse</code>, <code>compile</code>, <code>run</code>, and 186 tests.</li>
+                  <li><strong>python-quality.yml:</strong> Syntax check, <code>black</code> formatting, and <code>flake8</code> linting for Airflow DAGs.</li>
+                  <li><strong>pr-checks.yml:</strong> Conventional Commits title check, &gt;1MB file guard, merge conflict detection, and PR size report.</li>
+                </ul>
+              </div>
+
+              <div class="card emerald">
+                <div class="card-kicker">CONTINUOUS DEPLOYMENT (ON MERGE)</div>
+                <div class="card-title">Safe Multi-Env Rollout &amp; Rollback</div>
+                <ul class="bullet-list">
+                  <li><strong>Branch routing:</strong> Push to <code>develop</code> deploys to <code>dev</code>; merge to <code>main</code> deploys to <code>prod</code>.</li>
+                  <li><strong>Safety rails:</strong> Pre-deploy DB backup snapshot + post-deploy Gold row-count health checks.</li>
+                  <li><strong>Rollback ready:</strong> Automatic restore on failure + manual <code>workflow_dispatch</code> rollback by Git SHA.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>30-DAY ARTIFACT RETENTION · DEPLOYMENT STEP SUMMARY &amp; SLACK ALERTS</span>
+            <span>07 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 08: KEY TECHNICAL DECISIONS
+           =========================================== -->
+      <section class="slide" data-title="Technical Decisions">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">07 · ENGINEERING DESIGN</span>
+            <span>KEY TECHNICAL DECISIONS</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">INTENTIONAL ARCHITECTURE TRADE-OFFS</div>
+              <h2 class="slide-title">Four <span>High-Impact</span> Design Choices</h2>
+            </div>
+
+            <div class="grid-2 reveal d2">
+              <div class="card">
+                <div class="card-kicker">DECISION 01</div>
+                <div class="card-title">Custom Schema Isolation Macro</div>
+                <div class="card-text">Overrode <code>generate_schema_name</code> so <code>dev</code> writes to <code>bronze/silver/gold</code> while <code>prod</code> isolates into <code>prod_*</code> schemas cleanly.</div>
+              </div>
+
+              <div class="card emerald">
+                <div class="card-kicker">DECISION 02</div>
+                <div class="card-title">Real SQL Server Inside CI</div>
+                <div class="card-text">Instead of faking CI with <code>|| true</code>, GitHub Actions spins up SQL Server 2019 + AdventureWorks2014 to execute every real query and test.</div>
+              </div>
+
+              <div class="card sky">
+                <div class="card-kicker">DECISION 03</div>
+                <div class="card-title">Layer-by-Layer Quality Gates</div>
+                <div class="card-text">Airflow tests Bronze before running Silver, and Silver before Gold — stopping bad upstream data before it pollutes BI marts.</div>
+              </div>
+
+              <div class="card gold">
+                <div class="card-kicker">DECISION 04</div>
+                <div class="card-title">Security-Hardened Workflows</div>
+                <div class="card-text">Eliminated script injection via <code>env:</code> bindings, enforced TLS 1.2 HTTPS on downloads, and parameterized secrets to pass SonarCloud.</div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>DOCUMENTED IN docs/ARCHITECTURE.md &amp; docs/DEPLOYMENT_RUNBOOK.md</span>
+            <span>08 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 09: CHALLENGES & SOLUTIONS
+           =========================================== -->
+      <section class="slide" data-title="Challenges & Solutions">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">08 · ENGINEERING REALITY</span>
+            <span>CHALLENGES &amp; SOLUTIONS</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">REAL PRODUCTION &amp; CI/CD HURDLES RESOLVED</div>
+              <h2 class="slide-title">What Broke — and <span>How We Fixed It</span></h2>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:18px;" class="reveal d2">
+              <div class="challenge-row">
+                <div class="challenge-prob">
+                  <span class="badge-label problem">CHALLENGE 01 · DOCKER ON LINUX</span>
+                  <div class="challenge-text">Airflow got <code>permission denied</code> on Docker socket &amp; port 1433 conflicted.</div>
+                </div>
+                <div>
+                  <span class="badge-label solution">SOLUTION</span>
+                  <div class="challenge-sub">Mapped host port <code>14330:1433</code>, routed DBT to <code>sqlserver</code> service DNS, and added host Docker <code>group_add: ["983"]</code>.</div>
+                </div>
+              </div>
+
+              <div class="challenge-row">
+                <div class="challenge-prob">
+                  <span class="badge-label problem">CHALLENGE 02 · GITHUB RUNNER DRIFT</span>
+                  <div class="challenge-text"><code>ubuntu-latest</code> dropped Python 3.9 &amp; <code>gpg --dearmor</code> failed without a TTY.</div>
+                </div>
+                <div>
+                  <span class="badge-label solution">SOLUTION</span>
+                  <div class="challenge-sub">Pinned workflows to <code>ubuntu-24.04</code> with Python 3.11 and added non-interactive <code>gpg --batch --yes</code> flags.</div>
+                </div>
+              </div>
+
+              <div class="challenge-row">
+                <div class="challenge-prob">
+                  <span class="badge-label problem">CHALLENGE 03 · STATIC SAMPLE FRESHNESS</span>
+                  <div class="challenge-text">Historical AdventureWorks dates (2008–2014) failed strict freshness error thresholds.</div>
+                </div>
+                <div>
+                  <span class="badge-label solution">SOLUTION</span>
+                  <div class="challenge-sub">Kept realistic operational <code>warn_after</code> SLAs (24h/7d) while documenting a static-dataset <code>error_after</code> guard.</div>
+                </div>
+              </div>
+
+              <div class="challenge-row">
+                <div class="challenge-prob">
+                  <span class="badge-label problem">CHALLENGE 04 · SONARCLOUD SECURITY GATE</span>
+                  <div class="challenge-text">Flagged script injection (<code>S7630</code>) in PR/Deploy workflows and hardcoded DB password.</div>
+                </div>
+                <div>
+                  <span class="badge-label solution">SOLUTION</span>
+                  <div class="challenge-sub">Bound untrusted inputs via <code>env:</code>, parameterized <code>POSTGRES_PASSWORD</code>, and achieved Quality Gate Passed.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>EVERY FIX VERIFIED END-TO-END VIA PR #1, PR #2 &amp; PR #3</span>
+            <span>09 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 10: LIVE PIPELINE DEMO & VERIFIED METRICS
+           =========================================== -->
+      <section class="slide" data-title="Live Demo & Metrics">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">09 · LIVE DEMO &amp; RESULTS</span>
+            <span>VERIFIED BENCHMARKS</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">END-TO-END VERIFICATION EVIDENCE</div>
+              <h2 class="slide-title">Live Pipeline <span>Demo Walkthrough</span></h2>
+            </div>
+
+            <div class="grid-4 reveal d2">
+              <div class="card emerald">
+                <div class="big-stat emerald">2.02s</div>
+                <div class="card-title">Full DBT Run</div>
+                <div class="card-text">All 14 Bronze, Silver &amp; Gold models built cleanly.</div>
+              </div>
+              <div class="card emerald">
+                <div class="big-stat emerald">186/186</div>
+                <div class="card-title">Tests Passing</div>
+                <div class="card-text">Executed in 3.83s across both dev &amp; prod targets.</div>
+              </div>
+              <div class="card">
+                <div class="big-stat">1m25s</div>
+                <div class="card-title">Prod CD Run</div>
+                <div class="card-text">Full cloud SQL restore, build, test, backup &amp; health check.</div>
+              </div>
+              <div class="card sky">
+                <div class="big-stat sky">PASS</div>
+                <div class="card-title">SonarCloud</div>
+                <div class="card-text">PR #3 verified 4/4 green checks with zero blockers.</div>
+              </div>
+            </div>
+
+            <div class="card reveal d3" style="border-top-color: var(--emerald);">
+              <div class="card-kicker">LIVE DEMO SEQUENCE (5–7 MINUTES)</div>
+              <div class="mono-chip-row">
+                <span class="chip amber">1. Docker &amp; DBT CLI (freshness → run → 186 tests → prod)</span>
+                <span class="chip">2. DBT Docs &amp; Interactive Lineage Graph</span>
+                <span class="chip">3. Airflow UI (dbt_transform 10-task DAG)</span>
+                <span class="chip emerald">4. GitHub Actions CI/CD &amp; PR #3 Green Checks</span>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>RECORDED 1080P DEMO VIDEO: https://youtu.be/nF4Wu8NIlEY (5m 32s)</span>
+            <span>10 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 11: LESSONS LEARNED & ROADMAP
+           =========================================== -->
+      <section class="slide" data-title="Lessons Learned">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">10 · REFLECTION</span>
+            <span>LESSONS LEARNED &amp; NEXT STEPS</span>
+          </header>
+
+          <div class="slide-body">
+            <div class="reveal d1">
+              <div class="kicker">WHAT WE TOOK AWAY FROM BUILDING DATAOPS</div>
+              <h2 class="slide-title">Lessons Learned &amp; <span>Future Roadmap</span></h2>
+            </div>
+
+            <div class="grid-2 reveal d2">
+              <div class="card">
+                <div class="card-kicker">KEY LESSONS LEARNED</div>
+                <div class="card-title">DataOps Is Engineering Culture</div>
+                <ul class="bullet-list">
+                  <li><strong>Test data like code:</strong> 186 automated assertions caught real schema &amp; freshness issues immediately.</li>
+                  <li><strong>Never mock CI if you can containerize:</strong> Running real SQL Server in GitHub Actions eliminated "works on my machine".</li>
+                  <li><strong>Security belongs in CI from day one:</strong> Automated static analysis caught workflow injection early.</li>
+                </ul>
+              </div>
+
+              <div class="card sky">
+                <div class="card-kicker">FUTURE ENHANCEMENTS</div>
+                <div class="card-title">Scaling to Enterprise</div>
+                <ul class="bullet-list">
+                  <li><strong>Incremental DBT models</strong> for high-volume fact tables to cut warehouse compute cost.</li>
+                  <li><strong>Observability dashboard</strong> with Prometheus &amp; Grafana tracking DAG SLA trends.</li>
+                  <li><strong>Cloud warehouse target</strong> (Snowflake / BigQuery / Fabric) with zero model rewrites.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>AUTOMATION · QUALITY · OBSERVABILITY · REPEATABILITY</span>
+            <span>11 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+      <!-- ===========================================
+           SLIDE 12: THANK YOU & Q&A
+           =========================================== -->
+      <section class="slide" data-title="Thank You">
+        <div class="slide-inner">
+          <header class="slide-header">
+            <span class="section-tag">11 · CLOSING</span>
+            <div class="status-pill"><span class="pulse-dot"></span> READY FOR Q&amp;A</div>
+          </header>
+
+          <div class="slide-body" style="align-items: center; text-align: center;">
+            <div class="kicker reveal d1">DATA ENGINEERING &amp; DATAOPS CAPSTONE</div>
+            <h1 class="hero-title reveal d2" style="max-width: 1400px;">Thank You &amp; <span>Questions?</span></h1>
+            <p class="lead-copy reveal d3" style="max-width: 980px;">
+              Full source code, CI/CD workflows, architecture diagrams, testing guide, and deployment runbooks are live on GitHub.
+            </p>
+
+            <div class="mono-chip-row reveal d4" style="justify-content: center; margin-top: 20px;">
+              <span class="chip amber" style="font-size: 22px; padding: 14px 28px;">github.com/HVK2500/dbt-airflow-dataops</span>
+              <span class="chip emerald" style="font-size: 22px; padding: 14px 28px;">14 Models · 186 Tests · 4 CI/CD Workflows</span>
+            </div>
+          </div>
+
+          <footer class="slide-footer">
+            <span>PRESS ← / → OR SPACE TO NAVIGATE · PRESS E TO EDIT TEXT INLINE</span>
+            <span>12 / 12</span>
+          </footer>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Presentation Controls (outside fixed stage) -->
+  <nav class="deck-controls" aria-label="Slide navigation">
+    <button class="nav-btn" id="prevBtn" aria-label="Previous slide">←</button>
+    <span id="slideCounter">01 / 12</span>
+    <button class="nav-btn" id="nextBtn" aria-label="Next slide">→</button>
+  </nav>
+
+  <script>
+    /* ===========================================
+       SLIDE PRESENTATION CONTROLLER
+       Fixed 1920x1080 stage scaling + navigation
+       =========================================== */
+    class SlidePresentation {
+      constructor() {
+        this.slides = Array.from(document.querySelectorAll('.slide'));
+        this.stage = document.getElementById('deckStage');
+        this.counter = document.getElementById('slideCounter');
+        this.progress = document.getElementById('progressFill');
+        this.currentSlide = 0;
+        this.wheelLocked = false;
+
+        this.setupStageScale();
+        this.setupKeyboardNav();
+        this.setupButtonNav();
+        this.setupTouchNav();
+        this.setupWheelNav();
+        this.showSlide(0);
+      }
+
+      setupStageScale() {
+        const rescale = () => {
+          const scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+          const tx = (window.innerWidth - 1920 * scale) / 2;
+          const ty = (window.innerHeight - 1080 * scale) / 2;
+          this.stage.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`;
+        };
+        rescale();
+        window.addEventListener('resize', rescale);
+      }
+
+      setupKeyboardNav() {
+        document.addEventListener('keydown', (e) => {
+          if (e.target.getAttribute('contenteditable') === 'true') return;
+          if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+            e.preventDefault();
+            this.next();
+          } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+            e.preventDefault();
+            this.prev();
+          } else if (e.key === 'Home') {
+            e.preventDefault();
+            this.showSlide(0);
+          } else if (e.key === 'End') {
+            e.preventDefault();
+            this.showSlide(this.slides.length - 1);
+          }
+        });
+      }
+
+      setupButtonNav() {
+        document.getElementById('prevBtn').addEventListener('click', () => this.prev());
+        document.getElementById('nextBtn').addEventListener('click', () => this.next());
+      }
+
+      setupTouchNav() {
+        let startX = 0;
+        document.addEventListener('touchstart', (e) => {
+          startX = e.changedTouches[0].screenX;
+        }, { passive: true });
+        document.addEventListener('touchend', (e) => {
+          const dx = e.changedTouches[0].screenX - startX;
+          if (Math.abs(dx) > 50) {
+            if (dx < 0) this.next();
+            else this.prev();
+          }
+        }, { passive: true });
+      }
+
+      setupWheelNav() {
+        document.addEventListener('wheel', (e) => {
+          if (this.wheelLocked || document.body.classList.contains('editing-mode')) return;
+          if (Math.abs(e.deltaY) < 25) return;
+          this.wheelLocked = true;
+          if (e.deltaY > 0) this.next();
+          else this.prev();
+          setTimeout(() => { this.wheelLocked = false; }, 450);
+        }, { passive: true });
+      }
+
+      next() { this.showSlide(this.currentSlide + 1); }
+      prev() { this.showSlide(this.currentSlide - 1); }
+
+      showSlide(index) {
+        this.currentSlide = Math.max(0, Math.min(index, this.slides.length - 1));
+        this.slides.forEach((slide, i) => {
+          const isCurrent = i === this.currentSlide;
+          slide.classList.toggle('active', isCurrent);
+          slide.classList.toggle('visible', isCurrent);
+        });
+        const num = String(this.currentSlide + 1).padStart(2, '0');
+        const tot = String(this.slides.length).padStart(2, '0');
+        this.counter.textContent = `${num} / ${tot}`;
+        this.progress.style.width = `${((this.currentSlide + 1) / this.slides.length) * 100}%`;
+      }
+    }
+
+    /* ===========================================
+       INLINE TEXT EDITOR (POST-DRAFT AFFORDANCE)
+       Hover top-left or press E; Ctrl+S to export
+       =========================================== */
+    class InlineEditor {
+      constructor() {
+        this.isActive = false;
+        this.toggleBtn = document.getElementById('editToggle');
+        this.hotzone = document.getElementById('editHotzone');
+        this.hideTimeout = null;
+        this.storageKey = 'dataops_slides_edits_v1';
+        this.editableSelector = 'h1, h2, h4, p, li, .card-title, .card-text, .card-kicker, .kicker, .big-stat, .dag-name, .dag-sub, .challenge-text, .challenge-sub';
+
+        this.restoreEdits();
+        this.bindEvents();
+      }
+
+      bindEvents() {
+        this.toggleBtn.addEventListener('click', () => this.toggleEditMode());
+        this.hotzone.addEventListener('click', () => this.toggleEditMode());
+
+        this.hotzone.addEventListener('mouseenter', () => {
+          clearTimeout(this.hideTimeout);
+          this.toggleBtn.classList.add('show');
+        });
+        this.hotzone.addEventListener('mouseleave', () => {
+          this.hideTimeout = setTimeout(() => {
+            if (!this.isActive) this.toggleBtn.classList.remove('show');
+          }, 400);
+        });
+        this.toggleBtn.addEventListener('mouseenter', () => clearTimeout(this.hideTimeout));
+        this.toggleBtn.addEventListener('mouseleave', () => {
+          this.hideTimeout = setTimeout(() => {
+            if (!this.isActive) this.toggleBtn.classList.remove('show');
+          }, 400);
+        });
+
+        document.addEventListener('keydown', (e) => {
+          if ((e.key === 'e' || e.key === 'E') && e.target.getAttribute('contenteditable') !== 'true') {
+            this.toggleEditMode();
+          }
+          if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+            e.preventDefault();
+            this.saveEdits();
+            this.downloadHtml();
+          }
+        });
+
+        document.addEventListener('input', (e) => {
+          if (this.isActive && e.target.getAttribute('contenteditable') === 'true') {
+            this.saveEdits();
+          }
+        });
+      }
+
+      toggleEditMode() {
+        this.isActive = !this.isActive;
+        document.body.classList.toggle('editing-mode', this.isActive);
+        this.toggleBtn.classList.toggle('active', this.isActive);
+        this.toggleBtn.textContent = this.isActive ? '✓ Editing (Ctrl+S to save)' : '✎ Edit (E)';
+        document.querySelectorAll(this.editableSelector).forEach((el) => {
+          el.setAttribute('contenteditable', this.isActive ? 'true' : 'false');
+        });
+      }
+
+      saveEdits() {
+        const data = {};
+        document.querySelectorAll(this.editableSelector).forEach((el, idx) => {
+          data[idx] = el.innerHTML;
+        });
+        try { localStorage.setItem(this.storageKey, JSON.stringify(data)); } catch (_) {}
+      }
+
+      restoreEdits() {
+        try {
+          const raw = localStorage.getItem(this.storageKey);
+          if (!raw) return;
+          const data = JSON.parse(raw);
+          document.querySelectorAll(this.editableSelector).forEach((el, idx) => {
+            if (data[idx] !== undefined) el.innerHTML = data[idx];
+          });
+        } catch (_) {}
+      }
+
+      downloadHtml() {
+        const wasActive = this.isActive;
+        if (wasActive) this.toggleEditMode();
+        const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'presentation.html';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        if (wasActive) this.toggleEditMode();
+      }
+    }
+
+    const deck = new SlidePresentation();
+    const editor = new InlineEditor();
+  </script>
+</body>
+</html>

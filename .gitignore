@@ -21,10 +21,11 @@ airflow/airflow.db
 airflow/airflow-webserver.pid
 airflow/unittests.cfg
 
-# Logs & backups
+# Logs, media & backups
 *.log
 *.bak
 *.bak.linux
+*.mp4
 backup/
 
 # Environment secrets

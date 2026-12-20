@@ -144,8 +144,18 @@ Full deployment & rollback procedures: [docs/DEPLOYMENT_RUNBOOK.md](docs/DEPLOYM
 
 ## Project Documentation
 
-- [Architecture & Lineage](docs/ARCHITECTURE.md)
+- [Architecture & Lineage](docs/ARCHITECTURE.md) | [Architecture Diagram (PNG)](docs/architecture_diagram.png)
 - [Testing & Data Quality Guide](docs/TESTING_GUIDE.md)
 - [Deployment Runbook & Rollback Guide](docs/DEPLOYMENT_RUNBOOK.md)
+- [Presentation Slides (HTML)](presentation.html)
+- [Video Demo (YouTube)](https://youtu.be/nF4Wu8NIlEY)
 - [Linux Setup Notes](SETUP_LINUX_NOTES.md)
 - [Troubleshooting Guide](TROUBLESHOOTING.md)
+
+---
+
+## Author & Individual Contributions
+
+| Student Name | Student ID (MSSV) | Contribution | Responsibilities |
+|---|---|---|---|
+| **Hồ Văn Khải** | `23127059` | 100% (Solo Project) | DBT Medallion models (14 models), Automated testing (186 tests, 4 custom generic, 2 singular, 6 freshness SLAs), Airflow 10-task DAG & alerting, GitHub Actions CI/CD & multi-env rollback, SonarCloud hardening, Documentation, Slides & Video Demo |
