@@ -1,0 +1,52 @@
+version: 2
+
+sources:
+  - name: adventureworks
+    description: >
+      AdventureWorks2014 Sales schema tables. Expected production data latency:
+      24 hours (daily batch sync). Note: AdventureWorks2014 is a historical sample
+      dataset (2011-2014), so warn_after flags operational SLA breaches (24h) while
+      error_after is set to 6000 days to avoid false-positive pipeline blocks on static data.
+    database: AdventureWorks2014
+    schema: Sales
+    loaded_at_field: ModifiedDate
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 10000, period: day}
+    tables:
+      - name: SalesOrderHeader
+        description: "Contains the sales order header information (expected latency: 24 hours)"
+      - name: SalesOrderDetail
+        description: "Contains the sales order detail line items (expected latency: 24 hours)"
+      - name: Customer
+        description: "Contains customer master information (expected latency: 24 hours)"
+
+  - name: adventureworks_production
+    description: >
+      AdventureWorks2014 Production schema tables. Expected production data latency:
+      7 days (weekly catalog sync).
+    database: AdventureWorks2014
+    schema: Production
+    loaded_at_field: ModifiedDate
+    freshness:
+      warn_after: {count: 7, period: day}
+      error_after: {count: 10000, period: day}
+    tables:
+      - name: Product
+        description: "Contains product catalog information (expected latency: 7 days)"
+      - name: ProductSubcategory
+        description: "Contains product subcategory classification (expected latency: 7 days)"
+
+  - name: adventureworks_person
+    description: >
+      AdventureWorks2014 Person schema tables. Expected production data latency:
+      24 hours (daily customer profile sync).
+    database: AdventureWorks2014
+    schema: Person
+    loaded_at_field: ModifiedDate
+    freshness:
+      warn_after: {count: 24, period: hour}
+      error_after: {count: 10000, period: day}
+    tables:
+      - name: Person
+        description: "Contains person contact and demographic information (expected latency: 24 hours)"

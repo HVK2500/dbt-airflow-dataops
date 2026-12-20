@@ -1,0 +1,208 @@
+version: 2
+
+models:
+  - name: brnz_customers
+    description: Bronze layer customer data combining Sales.Customer with Person.Person
+    columns:
+      - name: CustomerID
+        description: Primary key for customer
+        tests:
+          - unique
+          - not_null
+      - name: FirstName
+        description: Customer first name (nullable for store-only accounts)
+      - name: LastName
+        description: Customer last name (nullable for store-only accounts)
+      - name: EmailPromotion
+        description: Email promotion preference code (0, 1, or 2)
+        tests:
+          - accepted_values:
+              values: [0, 1, 2]
+              quote: false
+      - name: StoreID
+        description: Foreign key to store if B2B customer
+      - name: TerritoryID
+        description: Sales territory identifier
+      - name: last_modified_date
+        description: Last modified timestamp from source system
+        tests:
+          - not_null
+          - date_not_in_future
+
+  - name: brnz_products
+    description: Bronze layer product catalog combining Production.Product and ProductSubcategory
+    columns:
+      - name: ProductID
+        description: Primary key for product
+        tests:
+          - unique
+          - not_null
+      - name: ProductName
+        description: Product display name
+        tests:
+          - not_null
+      - name: ProductNumber
+        description: Unique product SKU / catalog number
+        tests:
+          - unique
+          - not_null
+      - name: MakeFlag
+        description: Flag indicating whether product is manufactured in-house (1) or purchased (0)
+      - name: FinishedGoodsFlag
+        description: Flag indicating whether product is a salable item
+      - name: Color
+        description: Product color
+      - name: SafetyStockLevel
+        description: Minimum inventory quantity
+        tests:
+          - non_negative
+      - name: ReorderPoint
+        description: Inventory level that triggers a purchase or work order
+        tests:
+          - non_negative
+      - name: StandardCost
+        description: Standard cost of the product
+        tests:
+          - not_null
+          - non_negative
+      - name: ListPrice
+        description: Selling price of the product
+        tests:
+          - not_null
+          - non_negative
+      - name: Size
+        description: Product size
+      - name: SizeUnitMeasureCode
+        description: Unit of measure for size
+      - name: WeightUnitMeasureCode
+        description: Unit of measure for weight
+      - name: Weight
+        description: Product weight
+        tests:
+          - non_negative
+      - name: DaysToManufacture
+        description: Number of days required to manufacture the product
+        tests:
+          - non_negative
+      - name: ProductLine
+        description: Product line code (R, M, T, S)
+      - name: Class
+        description: Product class code (H, M, L)
+      - name: Style
+        description: Product style code (W, M, U)
+      - name: ProductSubcategoryID
+        description: Foreign key to ProductSubcategory
+      - name: ProductModelID
+        description: Foreign key to ProductModel
+      - name: SellStartDate
+        description: Date product was available for sale
+        tests:
+          - not_null
+      - name: SellEndDate
+        description: Date product was no longer available for sale
+      - name: DiscontinuedDate
+        description: Date product was discontinued
+      - name: SubcategoryName
+        description: Product subcategory name
+      - name: ProductCategoryID
+        description: Foreign key to ProductCategory
+      - name: last_modified_date
+        description: Last modified timestamp from source system
+        tests:
+          - not_null
+          - date_not_in_future
+
+  - name: brnz_sales_orders
+    description: Staging model combining sales order headers and details
+    columns:
+      - name: sales_order_id
+        description: Primary key for sales orders
+        tests:
+          - not_null
+      - name: order_detail_id
+        description: Primary key for sales order details
+        tests:
+          - not_null
+      - name: order_date
+        description: Date when the order was placed
+        tests:
+          - not_null
+          - date_not_in_future
+      - name: due_date
+        description: Date when the order is due
+        tests:
+          - not_null
+      - name: ship_date
+        description: Date when the order was shipped
+      - name: status
+        description: Current status of the order
+        tests:
+          - not_null
+      - name: online_order_flag
+        description: Flag indicating if the order was placed online
+      - name: sales_order_number
+        description: Unique sales order number
+        tests:
+          - not_null
+      - name: purchase_order_number
+        description: Customer purchase order number
+      - name: customer_id
+        description: Foreign key reference to customer
+        tests:
+          - not_null
+          - relationships:
+              to: ref('brnz_customers')
+              field: CustomerID
+      - name: sales_person_id
+        description: ID of the sales person
+      - name: territory_id
+        description: Sales territory ID
+      - name: product_id
+        description: Foreign key reference to product
+        tests:
+          - not_null
+          - relationships:
+              to: ref('brnz_products')
+              field: ProductID
+      - name: order_qty
+        description: Quantity ordered
+        tests:
+          - not_null
+          - positive_value
+      - name: unit_price
+        description: Unit price of the product
+        tests:
+          - not_null
+          - non_negative
+      - name: unit_price_discount
+        description: Discount amount
+        tests:
+          - not_null
+          - non_negative
+      - name: line_total
+        description: Total amount for this line item
+        tests:
+          - not_null
+          - non_negative
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns:
+            - sales_order_id
+            - order_detail_id
+
+  - name: brnz_example
+    description: Example bronze model extracting basic customer account identifiers
+    columns:
+      - name: id
+        description: Customer identifier
+        tests:
+          - unique
+          - not_null
+      - name: name
+        description: Customer account number
+        tests:
+          - not_null
+      - name: created_at
+        description: Record creation timestamp
+      - name: updated_at
+        description: Record update timestamp
