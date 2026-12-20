@@ -18,7 +18,7 @@ env:
 jobs:
   lint-sql:
     name: Lint SQL Files
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
@@ -26,7 +26,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.11'
 
       - name: Install SQLFluff
         run: pip install sqlfluff
@@ -38,7 +38,7 @@ jobs:
 
   dbt-compile-and-test:
     name: Compile, Run & Test DBT Models
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     needs: [lint-sql]
     steps:
       - name: Checkout code
@@ -47,7 +47,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.9'
+          python-version: '3.11'
 
       - name: Install ODBC Driver 18 for SQL Server
         run: |

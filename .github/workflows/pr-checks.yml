@@ -7,7 +7,7 @@ on:
 jobs:
   pr-validation:
     name: Validate Pull Request
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
 
     steps:
       - name: Checkout code
@@ -38,7 +38,7 @@ jobs:
 
       - name: Check for unresolved merge conflicts
         run: |
-          if git diff --name-only origin/${{ github.base_ref }}...HEAD | xargs -r grep -l "<<<<<<< HEAD" 2>/dev/null; then
+          if git diff --name-only origin/${{ github.base_ref }}...HEAD | xargs -r grep -lE "^<{7} " 2>/dev/null; then
             echo "::error::Unresolved merge conflict markers detected"
             exit 1
           fi
