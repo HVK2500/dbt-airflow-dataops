@@ -37,11 +37,16 @@ jobs:
     steps:
       - name: Determine target environment and git ref
         id: env
+        env:
+          INPUT_TARGET_ENV: ${{ inputs.target_env }}
+          INPUT_ROLLBACK_REF: ${{ inputs.rollback_ref }}
+          EVENT_NAME: ${{ github.event_name }}
+          GITHUB_REF_FULL: ${{ github.ref }}
         run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            TARGET="${{ inputs.target_env }}"
-            ROLLBACK_REF="${{ inputs.rollback_ref }}"
-          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
+            TARGET="$INPUT_TARGET_ENV"
+            ROLLBACK_REF="$INPUT_ROLLBACK_REF"
+          elif [ "$GITHUB_REF_FULL" = "refs/heads/main" ]; then
             TARGET="prod"
             ROLLBACK_REF=""
           else
@@ -72,8 +77,8 @@ jobs:
 
       - name: Install ODBC Driver 18 for SQL Server
         run: |
-          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
-          curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          curl --proto '=https' --tlsv1.2 -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --batch --yes --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+          curl --proto '=https' --tlsv1.2 -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
           sudo apt-get update
           sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
 
@@ -86,7 +91,7 @@ jobs:
             -p 1433:1433 \
             mcr.microsoft.com/mssql/server:2019-latest
 
-          curl -fsSL -o /tmp/AdventureWorks2014.bak \
+          curl --proto '=https' --tlsv1.2 -fsSL -o /tmp/AdventureWorks2014.bak \
             https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks2014.bak
           docker cp /tmp/AdventureWorks2014.bak sqlserver:/tmp/AdventureWorks2014.bak
 
