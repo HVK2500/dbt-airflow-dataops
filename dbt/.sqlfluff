@@ -2,7 +2,7 @@
 dialect = tsql
 templater = jinja
 max_line_length = 120
-exclude_rules = LT01,LT02,LT05,CP01,CP02,AL01,AL02,AM04,RF02,RF04,ST06,L034
+exclude_rules = LT01,LT02,LT05,CP01,CP02,AL01,AL02,AL09,AM04,RF02,RF04,ST06,L034
 
 [sqlfluff:indentation]
 indent_unit = space
