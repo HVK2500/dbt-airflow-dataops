@@ -1,0 +1,214 @@
+name: Deploy Pipeline
+
+on:
+  push:
+    branches:
+      - develop
+      - main
+  workflow_dispatch:
+    inputs:
+      target_env:
+        description: 'Target deployment environment'
+        required: true
+        default: 'dev'
+        type: choice
+        options:
+          - dev
+          - prod
+      rollback_ref:
+        description: 'Optional Git commit SHA/tag to roll back to (leave empty for normal deploy)'
+        required: false
+        default: ''
+        type: string
+
+env:
+  DBT_PROFILES_DIR: .
+  DBT_SQLSERVER_HOST: ${{ secrets.DBT_SQLSERVER_HOST || 'localhost' }}
+  DBT_SQLSERVER_PORT: ${{ secrets.DBT_SQLSERVER_PORT || '1433' }}
+  DBT_SQLSERVER_DB: AdventureWorks2014
+  DBT_SQLSERVER_USER: ${{ secrets.DBT_SQLSERVER_USER || 'imrandbtnew' }}
+  DBT_SQLSERVER_PASSWORD: ${{ secrets.DBT_SQLSERVER_PASSWORD || 'Imran@12345' }}
+
+jobs:
+  deploy:
+    name: Automated DBT Deployment
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Determine target environment and git ref
+        id: env
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TARGET="${{ inputs.target_env }}"
+            ROLLBACK_REF="${{ inputs.rollback_ref }}"
+          elif [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            TARGET="prod"
+            ROLLBACK_REF=""
+          else
+            TARGET="dev"
+            ROLLBACK_REF=""
+          fi
+
+          if [ "$TARGET" = "prod" ]; then
+            ENV_NAME="production"
+          else
+            ENV_NAME="development"
+          fi
+
+          echo "target=$TARGET" >> "$GITHUB_OUTPUT"
+          echo "environment=$ENV_NAME" >> "$GITHUB_OUTPUT"
+          echo "rollback_ref=$ROLLBACK_REF" >> "$GITHUB_OUTPUT"
+          echo "Deploying to $ENV_NAME (target=$TARGET, rollback_ref=${ROLLBACK_REF:-none})"
+
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.env.outputs.rollback_ref || github.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install ODBC Driver 18 for SQL Server
+        run: |
+          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+          curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+
+      - name: Provision SQL Server Target & Pre-Deployment Backup
+        run: |
+          docker run -d --name sqlserver \
+            -e ACCEPT_EULA=Y \
+            -e SA_PASSWORD='YourStrong@Passw0rd' \
+            -e MSSQL_PID=Express \
+            -p 1433:1433 \
+            mcr.microsoft.com/mssql/server:2019-latest
+
+          curl -fsSL -o /tmp/AdventureWorks2014.bak \
+            https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks2014.bak
+          docker cp /tmp/AdventureWorks2014.bak sqlserver:/tmp/AdventureWorks2014.bak
+
+          SQLCMD="/opt/mssql-tools/bin/sqlcmd"
+          if ! docker exec sqlserver test -x "$SQLCMD"; then
+            SQLCMD="/opt/mssql-tools18/bin/sqlcmd -C"
+          fi
+
+          for i in $(seq 1 30); do
+            if docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q 'SELECT 1'" >/dev/null 2>&1; then
+              echo "SQL Server is ready."
+              break
+            fi
+            sleep 2
+          done
+
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q \"RESTORE DATABASE AdventureWorks2014 FROM DISK = '/tmp/AdventureWorks2014.bak' WITH MOVE 'AdventureWorks2014_Data' TO '/var/opt/mssql/data/AdventureWorks2014.mdf', MOVE 'AdventureWorks2014_Log' TO '/var/opt/mssql/data/AdventureWorks2014_log.ldf'\""
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q \"CREATE LOGIN imrandbtnew WITH PASSWORD = 'Imran@12345', CHECK_POLICY = OFF;\""
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -d AdventureWorks2014 -Q \"CREATE USER imrandbtnew FOR LOGIN imrandbtnew; ALTER ROLE db_owner ADD MEMBER imrandbtnew;\""
+
+          echo "Creating pre-deployment backup snapshot..."
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q \"BACKUP DATABASE AdventureWorks2014 TO DISK = '/tmp/pre_deploy_backup.bak' WITH INIT\""
+
+      - name: Install DBT
+        run: pip install dbt-core==1.8.7 dbt-sqlserver==1.8.7
+
+      - name: Pre-Deployment Validation (dbt deps & parse)
+        run: |
+          mkdir -p deployment_logs
+          cd dbt
+          dbt deps | tee ../deployment_logs/dbt_deps.log
+          dbt parse --profiles-dir . --target ${{ steps.env.outputs.target }} | tee ../deployment_logs/dbt_parse.log
+
+      - name: Check Source Freshness
+        run: |
+          cd dbt
+          dbt source freshness --profiles-dir . --target ${{ steps.env.outputs.target }} | tee ../deployment_logs/dbt_freshness.log
+
+      - name: Run DBT Models
+        run: |
+          cd dbt
+          dbt run --profiles-dir . --target ${{ steps.env.outputs.target }} | tee ../deployment_logs/dbt_run.log
+
+      - name: Execute Data Quality Tests
+        run: |
+          cd dbt
+          dbt test --profiles-dir . --target ${{ steps.env.outputs.target }} | tee ../deployment_logs/dbt_test.log
+
+      - name: Post-Deployment Health Checks
+        run: |
+          SQLCMD="/opt/mssql-tools/bin/sqlcmd"
+          if ! docker exec sqlserver test -x "$SQLCMD"; then
+            SQLCMD="/opt/mssql-tools18/bin/sqlcmd -C"
+          fi
+          if [ "${{ steps.env.outputs.target }}" = "prod" ]; then
+            GOLD_SCHEMA="prod_gold"
+          else
+            GOLD_SCHEMA="gold"
+          fi
+          echo "Verifying gold mart row counts in schema $GOLD_SCHEMA..."
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -d AdventureWorks2014 -Q \"
+            SELECT 'gld_sales_summary' AS model, COUNT(*) AS row_count FROM [$GOLD_SCHEMA].gld_sales_summary
+            UNION ALL
+            SELECT 'gld_customer_metrics', COUNT(*) FROM [$GOLD_SCHEMA].gld_customer_metrics
+            UNION ALL
+            SELECT 'gld_customer_analytics', COUNT(*) FROM [$GOLD_SCHEMA].gld_customer_analytics
+            UNION ALL
+            SELECT 'gld_product_performance', COUNT(*) FROM [$GOLD_SCHEMA].gld_product_performance
+            UNION ALL
+            SELECT 'gld_product_analytics', COUNT(*) FROM [$GOLD_SCHEMA].gld_product_analytics;
+          \"" | tee deployment_logs/health_check.log
+
+      - name: Generate DBT Documentation
+        run: |
+          cd dbt
+          dbt docs generate --profiles-dir . --target ${{ steps.env.outputs.target }}
+
+      - name: Automatic Rollback on Failure
+        if: failure()
+        run: |
+          echo "::warning::Deployment failed! Executing automatic database rollback from pre_deploy_backup.bak..."
+          SQLCMD="/opt/mssql-tools/bin/sqlcmd"
+          if ! docker exec sqlserver test -x "$SQLCMD"; then
+            SQLCMD="/opt/mssql-tools18/bin/sqlcmd -C"
+          fi
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q \"
+            ALTER DATABASE AdventureWorks2014 SET SINGLE_USER WITH ROLLBACK IMMEDIATE;
+            RESTORE DATABASE AdventureWorks2014 FROM DISK = '/tmp/pre_deploy_backup.bak' WITH REPLACE;
+            ALTER DATABASE AdventureWorks2014 SET MULTI_USER;
+          \"" || echo "Rollback skipped (SQL Server not initialized)."
+
+      - name: Upload Deployment Logs & Docs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: deployment-${{ steps.env.outputs.target }}-${{ github.run_number }}
+          path: |
+            deployment_logs/
+            dbt/target/run_results.json
+            dbt/target/manifest.json
+            dbt/target/catalog.json
+            dbt/target/index.html
+          retention-days: 30
+
+      - name: Publish Deployment Summary & Notification
+        if: always()
+        run: |
+          STATUS="${{ job.status }}"
+          {
+            echo "## Deployment Report"
+            echo "| Field | Value |"
+            echo "|---|---|"
+            echo "| **Status** | \`$STATUS\` |"
+            echo "| **Environment** | \`${{ steps.env.outputs.environment }}\` (target: \`${{ steps.env.outputs.target }}\`) |"
+            echo "| **Branch / Ref** | \`${{ github.ref_name }}\` |"
+            echo "| **Commit** | \`${{ steps.env.outputs.rollback_ref || github.sha }}\` |"
+            echo "| **Triggered By** | \`${{ github.actor }}\` |"
+            echo "| **Run Number** | #${{ github.run_number }} |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ -n "${{ secrets.SLACK_WEBHOOK_URL }}" ]; then
+            curl -fsSL -X POST -H 'Content-type: application/json' \
+              --data "{\"text\":\"DBT Deployment to *${{ steps.env.outputs.environment }}* finished with status: *$STATUS* (run #${{ github.run_number }})\"}" \
+              "${{ secrets.SLACK_WEBHOOK_URL }}" || true
+          fi

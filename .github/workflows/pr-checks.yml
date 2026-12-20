@@ -1,0 +1,67 @@
+name: Pull Request Checks
+
+on:
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  pr-validation:
+    name: Validate Pull Request
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check PR title format (Conventional Commits)
+        run: |
+          PR_TITLE="${{ github.event.pull_request.title }}"
+          if [[ ! "$PR_TITLE" =~ ^(feat|fix|docs|style|refactor|test|chore|ci|perf)(\(.+\))?: ]]; then
+            echo "::error::PR title must follow Conventional Commits format (e.g. 'feat: add gold mart model')"
+            exit 1
+          fi
+          echo "PR title format OK: $PR_TITLE"
+
+      - name: Check for large files (>1MB)
+        run: |
+          git diff --name-only origin/${{ github.base_ref }}...HEAD | while read -r file; do
+            if [ -f "$file" ]; then
+              size=$(wc -c < "$file")
+              if [ "$size" -gt 1000000 ]; then
+                echo "::error::File $file is larger than 1MB ($size bytes)"
+                exit 1
+              fi
+            fi
+          done
+
+      - name: Check for unresolved merge conflicts
+        run: |
+          if git diff --name-only origin/${{ github.base_ref }}...HEAD | xargs -r grep -l "<<<<<<< HEAD" 2>/dev/null; then
+            echo "::error::Unresolved merge conflict markers detected"
+            exit 1
+          fi
+
+      - name: Report changed DBT models & PR size
+        run: |
+          CHANGED_FILES=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | wc -l)
+          CHANGED_LINES=$(git diff origin/${{ github.base_ref }}...HEAD | wc -l)
+          DBT_MODELS=$(git diff --name-only origin/${{ github.base_ref }}...HEAD | grep "^dbt/models/" || echo "None")
+
+          {
+            echo "### Pull Request Validation Summary"
+            echo "- **Files changed:** $CHANGED_FILES"
+            echo "- **Lines changed:** $CHANGED_LINES"
+            echo "- **DBT models modified:**"
+            echo '```'
+            echo "$DBT_MODELS"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+          if [ "$CHANGED_FILES" -gt 50 ]; then
+            echo "::warning::This PR changes more than 50 files ($CHANGED_FILES). Consider splitting it."
+          fi
+          if [ "$CHANGED_LINES" -gt 1000 ]; then
+            echo "::warning::This PR changes more than 1000 lines ($CHANGED_LINES). Consider splitting it."
+          fi

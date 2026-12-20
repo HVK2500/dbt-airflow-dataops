@@ -1,0 +1,133 @@
+name: DBT CI Pipeline
+
+on:
+  push:
+    branches: [main, develop, 'feature/**']
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+env:
+  DBT_PROFILES_DIR: .
+  DBT_SQLSERVER_HOST: localhost
+  DBT_SQLSERVER_PORT: '1433'
+  DBT_SQLSERVER_DB: AdventureWorks2014
+  DBT_SQLSERVER_USER: imrandbtnew
+  DBT_SQLSERVER_PASSWORD: ${{ secrets.DBT_SQLSERVER_PASSWORD || 'Imran@12345' }}
+
+jobs:
+  lint-sql:
+    name: Lint SQL Files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install SQLFluff
+        run: pip install sqlfluff
+
+      - name: Lint SQL files
+        run: |
+          cd dbt
+          sqlfluff lint models/ --config .sqlfluff
+
+  dbt-compile-and-test:
+    name: Compile, Run & Test DBT Models
+    runs-on: ubuntu-latest
+    needs: [lint-sql]
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+
+      - name: Install ODBC Driver 18 for SQL Server
+        run: |
+          curl -fsSL https://packages.microsoft.com/keys/microsoft.asc | sudo gpg --dearmor -o /usr/share/keyrings/microsoft-prod.gpg
+          curl -fsSL "https://packages.microsoft.com/config/ubuntu/$(lsb_release -rs)/prod.list" | sudo tee /etc/apt/sources.list.d/mssql-release.list
+          sudo apt-get update
+          sudo ACCEPT_EULA=Y apt-get install -y msodbcsql18 unixodbc-dev
+
+      - name: Start SQL Server and Restore AdventureWorks2014
+        run: |
+          docker run -d --name sqlserver \
+            -e ACCEPT_EULA=Y \
+            -e SA_PASSWORD='YourStrong@Passw0rd' \
+            -e MSSQL_PID=Express \
+            -p 1433:1433 \
+            mcr.microsoft.com/mssql/server:2019-latest
+
+          curl -fsSL -o /tmp/AdventureWorks2014.bak \
+            https://github.com/Microsoft/sql-server-samples/releases/download/adventureworks/AdventureWorks2014.bak
+          docker cp /tmp/AdventureWorks2014.bak sqlserver:/tmp/AdventureWorks2014.bak
+
+          SQLCMD="/opt/mssql-tools/bin/sqlcmd"
+          if ! docker exec sqlserver test -x "$SQLCMD"; then
+            SQLCMD="/opt/mssql-tools18/bin/sqlcmd -C"
+          fi
+
+          for i in $(seq 1 30); do
+            if docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q 'SELECT 1'" >/dev/null 2>&1; then
+              echo "SQL Server is ready."
+              break
+            fi
+            sleep 2
+          done
+
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q \"RESTORE DATABASE AdventureWorks2014 FROM DISK = '/tmp/AdventureWorks2014.bak' WITH MOVE 'AdventureWorks2014_Data' TO '/var/opt/mssql/data/AdventureWorks2014.mdf', MOVE 'AdventureWorks2014_Log' TO '/var/opt/mssql/data/AdventureWorks2014_log.ldf'\""
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -Q \"CREATE LOGIN imrandbtnew WITH PASSWORD = 'Imran@12345', CHECK_POLICY = OFF;\""
+          docker exec sqlserver bash -c "$SQLCMD -S localhost -U sa -P 'YourStrong@Passw0rd' -d AdventureWorks2014 -Q \"CREATE USER imrandbtnew FOR LOGIN imrandbtnew; ALTER ROLE db_owner ADD MEMBER imrandbtnew;\""
+
+      - name: Install DBT
+        run: pip install dbt-core==1.8.7 dbt-sqlserver==1.8.7
+
+      - name: Install DBT dependencies
+        run: |
+          cd dbt
+          dbt deps
+
+      - name: Parse & Compile DBT models
+        run: |
+          cd dbt
+          dbt parse --profiles-dir .
+          dbt compile --profiles-dir . --target dev
+
+      - name: Check Source Freshness
+        run: |
+          cd dbt
+          dbt source freshness --profiles-dir . --target dev
+
+      - name: Run DBT Models
+        run: |
+          cd dbt
+          dbt run --profiles-dir . --target dev
+
+      - name: Run DBT Automated Tests
+        run: |
+          cd dbt
+          dbt test --profiles-dir . --target dev
+
+      - name: Generate DBT Documentation
+        run: |
+          cd dbt
+          dbt docs generate --profiles-dir . --target dev
+
+      - name: Upload DBT Documentation & Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: dbt-ci-artifacts
+          path: |
+            dbt/target/manifest.json
+            dbt/target/catalog.json
+            dbt/target/index.html
+            dbt/target/run_results.json
+            dbt/target/sources.json
+          retention-days: 14
