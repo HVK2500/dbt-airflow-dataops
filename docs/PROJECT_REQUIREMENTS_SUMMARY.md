@@ -1,42 +1,42 @@
-# DataOps Project Requirements — Solution & Evidence Matrix
+# Tổng Kết Giải Pháp & Bằng Chứng Theo Project Requirements (DataOps)
 
-- **Author:** Hồ Văn Khải (MSSV: `23127059` — Solo Project)
-- **Repository:** https://github.com/HVK2500/dbt-airflow-dataops
-- **Video Demo (YouTube, 5m 32s, 1080p):** https://youtu.be/nF4Wu8NIlEY
-- **Reference Rubric:** [4. DATAOPS_PROJECT_REQUIREMENTS.md](../4.%20DATAOPS_PROJECT_REQUIREMENTS.md)
+- **Tác giả:** Hồ Văn Khải (MSSV: `23127059` — Đồ án cá nhân)
+- **Kho mã nguồn GitHub:** https://github.com/HVK2500/dbt-airflow-dataops
+- **Video Demo (YouTube, 5 phút 32 giây, 1080p):** https://youtu.be/nF4Wu8NIlEY
+- **Tài liệu đề bài gốc:** [4. DATAOPS_PROJECT_REQUIREMENTS.md](../4.%20DATAOPS_PROJECT_REQUIREMENTS.md)
 
-This document maps every requirement across **Parts 1–5** (100 points) and **Bonus Features** directly to real source code, configuration files, and verified execution evidence in this repository for straightforward fact-checking.
+Tài liệu này tổng kết chi tiết cách dự án giải quyết **từng yêu cầu của cả 5 phần (100 điểm)** và **các hạng mục Bonus**, kèm **mã nguồn thực tế (real code)**, **kết quả chạy trực tiếp (logs)** và **đường dẫn GitHub Actions / Pull Request** để giảng viên và người đánh giá có thể đối chiếu (fact-check) trực tiếp với yêu cầu đề bài.
 
 ---
 
-## Executive Scorecard
+## Bảng Tổng Hợp Kết Quả
 
-| Part | Weight | Status | Primary Evidence |
+| Phần | Trọng số | Trạng thái | Bằng chứng chính trong dự án |
 |---|---:|:---:|---|
-| **Part 1: DBT Data Models** | 25 pts | Complete | 14 Medallion models (4 Bronze, 5 Silver, 5 Gold), multi-env schema macro, `dbt run` 14/14 PASS |
-| **Part 2: Automated Testing** | 20 pts | Complete | 186/186 `dbt test` PASS (schema tests + 4 custom generic + 2 singular) + 6 source freshness checks |
-| **Part 3: Airflow Orchestration** | 15 pts | Complete | `airflow/dags/dbt_dag.py` (10 layered tasks, `@daily`, exponential retries, JSON + Slack failure callback, `doc_md`) |
-| **Part 4: CI/CD & Deployment Automation** | 35 pts | Complete | 4 GitHub Actions workflows (12/12 recent runs `success`), Dev/Prod auto-deploy, backup/health-check/rollback, SonarCloud Passed |
-| **Part 5: Documentation & Presentation** | 5 pts | Complete | `README.md`, `docs/ARCHITECTURE.md`, `docs/architecture_diagram.png`, `docs/TESTING_GUIDE.md`, `docs/DEPLOYMENT_RUNBOOK.md`, `presentation.html` (12 slides) |
-| **Bonus: Video Demo & Multi-Env Setup** | +10 pts | Complete | YouTube demo (`5m 32s`), isolated `dev` vs `prod_*` schemas |
+| **Part 1: DBT Data Models** | 25 điểm | Hoàn thành | 14 model Medallion (4 Bronze, 5 Silver, 5 Gold), macro tách schema `dev`/`prod`, `dbt run` đạt **14/14 PASS** |
+| **Part 2: Automated Testing** | 20 điểm | Hoàn thành | **186/186 `dbt test` PASS** (schema tests + 4 custom generic tests + 2 singular tests) + 6 source freshness checks |
+| **Part 3: Airflow Orchestration** | 15 điểm | Hoàn thành | `airflow/dags/dbt_dag.py` (10 task theo tầng, lịch `@daily`, retry exponential backoff, cảnh báo JSON + Slack, `doc_md`) |
+| **Part 4: CI/CD & Deployment Automation** | 35 điểm | Hoàn thành | 4 GitHub Actions workflows (12/12 lượt chạy gần nhất `success`), auto-deploy `dev`/`prod`, backup, health check, auto/manual rollback, SonarCloud Passed |
+| **Part 5: Documentation & Presentation** | 5 điểm | Hoàn thành | `README.md`, `docs/ARCHITECTURE.md`, `docs/architecture_diagram.png`, `docs/TESTING_GUIDE.md`, `docs/DEPLOYMENT_RUNBOOK.md`, `presentation.html` (12 slides) |
+| **Bonus: Video Demo & Multi-Env Setup** | +10 điểm | Hoàn thành | Video demo YouTube (`5m 32s`, 1080p), tách biệt hoàn toàn schema `dev` và `prod_*` |
 
 ---
 
-## Part 1: DBT Data Models (25 points)
+## Part 1: DBT Data Models (25 điểm)
 
-### 1.1 Bronze Layer (8 points)
-**Requirements:** Extract ≥3 source tables from AdventureWorks, implement basic cleaning/standardization, add source freshness checks, document all columns.
+### 1.1 Tầng Bronze (8 điểm)
+**Yêu cầu đề bài:** Trích xuất tối thiểu 3 bảng nguồn từ AdventureWorks, làm sạch và chuẩn hóa cơ bản, bổ sung kiểm tra độ tươi dữ liệu nguồn (source freshness), mô tả đầy đủ các cột.
 
-**How we solved it:**
-- Extracted **6 AdventureWorks2014 source tables** across 3 schemas (`Sales.SalesOrderHeader`, `Sales.SalesOrderDetail`, `Sales.Customer`, `Production.Product`, `Production.ProductSubcategory`, `Person.Person`) into **4 Bronze views**:
+**Cách giải quyết:**
+- Trích xuất **6 bảng nguồn** từ `AdventureWorks2014` trên 3 schema (`Sales.SalesOrderHeader`, `Sales.SalesOrderDetail`, `Sales.Customer`, `Production.Product`, `Production.ProductSubcategory`, `Person.Person`) thành **4 Bronze views**:
   - `dbt/models/bronze/brnz_customers.sql`
   - `dbt/models/bronze/brnz_products.sql`
   - `dbt/models/bronze/brnz_sales_orders.sql`
   - `dbt/models/bronze/brnz_example.sql`
-- Configured `materialized: view` and `+schema: bronze` in `dbt/dbt_project.yml`.
-- Documented all columns and tests in `dbt/models/bronze/schema.yml` and configured `loaded_at_field` + freshness thresholds in `dbt/models/bronze/src_adventureworks.yml`.
+- Cấu hình `+materialized: view` và `+schema: bronze` trong `dbt/dbt_project.yml`.
+- Tài liệu hóa đầy đủ các cột và test trong `dbt/models/bronze/schema.yml`, cấu hình `loaded_at_field` và ngưỡng freshness trong `dbt/models/bronze/src_adventureworks.yml`.
 
-**Real Code Evidence (`dbt/models/bronze/brnz_sales_orders.sql`, lines 1–27):**
+**Bằng chứng mã nguồn thực tế (`dbt/models/bronze/brnz_sales_orders.sql`, dòng 1–27):**
 ```sql
 with sales_order_header as (
     select
@@ -69,13 +69,13 @@ sales_order_detail as (
 
 ---
 
-### 1.2 Silver Layer (8 points)
-**Requirements:** Create ≥2 silver models, implement business logic transformations, join/reference bronze models, add appropriate tests.
+### 1.2 Tầng Silver (8 điểm)
+**Yêu cầu đề bài:** Tạo tối thiểu 2 silver model, áp dụng các phép biến đổi logic nghiệp vụ, join/tham chiếu từ nhiều bronze model, bổ sung test phù hợp.
 
-**How we solved it:**
-- Built **5 Silver models** (`slvr_customers`, `slvr_products`, `slvr_sales_orders`, `slvr_customer_metrics`, `slvr_product_performance`) implementing null coalescing (`Unknown`, `N/A`, `Uncategorized`), channel standardization (`Online`/`Offline`), derived amounts (`gross_amount`, `effective_unit_price`, `has_discount`), invalid-row filtering (`order_qty > 0 and unit_price >= 0`), and intermediate entity aggregations (`DATEDIFF` tenure, LTV).
+**Cách giải quyết:**
+- Xây dựng **5 Silver models** (`slvr_customers`, `slvr_products`, `slvr_sales_orders`, `slvr_customer_metrics`, `slvr_product_performance`) xử lý giá trị thiếu (`Unknown`, `N/A`, `Uncategorized`), chuẩn hóa kênh bán hàng (`Online`/`Offline`), tính các trường dẫn xuất (`gross_amount`, `effective_unit_price`, `has_discount`), lọc bản ghi bất hợp lệ (`order_qty > 0 and unit_price >= 0`) và tổng hợp chỉ số trung gian theo khách hàng/sản phẩm (`DATEDIFF` tenure, LTV).
 
-**Real Code Evidence (`dbt/models/silver/slvr_sales_orders.sql`, lines 19–43):**
+**Bằng chứng mã nguồn thực tế (`dbt/models/silver/slvr_sales_orders.sql`, dòng 19–43):**
 ```sql
         case 
             when online_order_flag = 1 then 'Online'
@@ -105,19 +105,19 @@ sales_order_detail as (
 
 ---
 
-### 1.3 Gold Layer & Multi-Environment Optimization (9 points)
-**Requirements:** Create ≥2 business-ready mart models, implement aggregations and metrics, optimize for query performance, ensure models are analysis-ready.
+### 1.3 Tầng Gold & Tối ưu Đa môi trường (9 điểm)
+**Yêu cầu đề bài:** Tạo tối thiểu 2 mart model sẵn sàng phân tích, xây dựng phép tổng hợp & chỉ số KPI, tối ưu hiệu năng truy vấn.
 
-**How we solved it:**
-- Built **5 Gold mart tables** (`+materialized: table` in `dbt/dbt_project.yml` for fast BI reads):
-  - `gld_sales_summary.sql` — daily sales, unique customers, online/offline order split, discounted revenue
-  - `gld_customer_metrics.sql` — customer order counts, total revenue, discount usage
-  - `gld_customer_analytics.sql` — LTV segmentation (`High Value`/`Medium Value`/`Low Value`) & tenure classification (`Loyal`/`Regular`/`New`)
-  - `gld_product_performance.sql` — product profitability & `profit_margin_pct`
-  - `gld_product_analytics.sql` — revenue-based performance tiering (`Top Seller`/`Good Seller`/`Low Seller`/`No Sales`)
-- Added `dbt/macros/generate_schema_name.sql` so `dev` builds into `bronze`/`silver`/`gold` while `prod` builds into isolated `prod_bronze`/`prod_silver`/`prod_gold` schemas.
+**Cách giải quyết:**
+- Xây dựng **5 bảng Gold mart** với `+materialized: table` trong `dbt/dbt_project.yml` để tối ưu tốc độ truy vấn BI:
+  - `gld_sales_summary.sql` — doanh thu theo ngày, số khách hàng duy nhất, tỷ trọng đơn Online/Offline, doanh thu có chiết khấu
+  - `gld_customer_metrics.sql` — tổng số đơn, tổng doanh thu, số đơn áp dụng chiết khấu theo khách hàng
+  - `gld_customer_analytics.sql` — phân khúc khách hàng theo LTV (`High Value`/`Medium Value`/`Low Value`) và thâm niên (`Loyal`/`Regular`/`New`)
+  - `gld_product_performance.sql` — lợi nhuận và biên lợi nhuận `profit_margin_pct` theo sản phẩm
+  - `gld_product_analytics.sql` — phân hạng hiệu suất sản phẩm (`Top Seller`/`Good Seller`/`Low Seller`/`No Sales`)
+- Bổ sung macro `dbt/macros/generate_schema_name.sql` để môi trường `dev` ghi vào `bronze`/`silver`/`gold`, còn môi trường `prod` tự động cô lập sang `prod_bronze`/`prod_silver`/`prod_gold`.
 
-**Real Code Evidence (`dbt/macros/generate_schema_name.sql`, lines 1–10):**
+**Bằng chứng mã nguồn thực tế (`dbt/macros/generate_schema_name.sql`, dòng 1–10):**
 ```jinja
 {% macro generate_schema_name(custom_schema_name, node) -%}
     {%- set default_schema = target.schema -%}
@@ -131,7 +131,7 @@ sales_order_detail as (
 {%- endmacro %}
 ```
 
-**Verified Execution Evidence (`docker compose exec -T dbt dbt run --target prod`):**
+**Bằng chứng chạy thực tế (`docker compose exec -T dbt dbt run --target prod`):**
 ```text
 Finished running 6 view models, 8 table models in 0 hours 0 minutes and 2.02 seconds (2.02s).
 Completed successfully
@@ -140,15 +140,15 @@ Done. PASS=14 WARN=0 ERROR=0 SKIP=0 TOTAL=14
 
 ---
 
-## Part 2: Automated Testing (20 points)
+## Part 2: Automated Testing (20 điểm)
 
-### 2.1 Schema Tests (8 points)
-**Requirements:** `not_null` on primary keys, `unique` on identifiers, `relationships` on foreign keys, `accepted_values` where appropriate.
+### 2.1 Schema Tests (8 điểm)
+**Yêu cầu đề bài:** Thêm `not_null` cho khóa chính, `unique` cho định danh, `relationships` cho khóa ngoại, `accepted_values` cho các trường phân loại.
 
-**How we solved it:**
-- Added comprehensive schema test coverage across all 14 models in `dbt/models/bronze/schema.yml`, `dbt/models/silver/schema.yml`, and `dbt/models/gold/schema.yml`, including `not_null`, `unique`, `relationships`, `accepted_values`, and composite key uniqueness (`dbt_utils.unique_combination_of_columns`).
+**Cách giải quyết:**
+- Phủ đầy đủ schema tests cho toàn bộ 14 model trong `dbt/models/bronze/schema.yml`, `dbt/models/silver/schema.yml`, `dbt/models/gold/schema.yml`, bao gồm `not_null`, `unique`, `relationships`, `accepted_values` và khóa tổ hợp `dbt_utils.unique_combination_of_columns`.
 
-**Real Code Evidence (`dbt/models/silver/schema.yml`, lines 102–130):**
+**Bằng chứng mã nguồn thực tế (`dbt/models/silver/schema.yml`, dòng 102–130):**
 ```yaml
       - name: order_channel
         description: Standardized order channel (Online or Offline)
@@ -174,20 +174,20 @@ Done. PASS=14 WARN=0 ERROR=0 SKIP=0 TOTAL=14
 
 ---
 
-### 2.2 Custom Generic & Business Logic Tests (7 points)
-**Requirements:** Create ≥3 custom generic tests, implement business logic validation tests, add data quality checks (positive values, date ranges).
+### 2.2 Custom Generic Tests & Kiểm thử Logic Nghiệp vụ (7 điểm)
+**Yêu cầu đề bài:** Tạo tối thiểu 3 custom generic tests, cài đặt test kiểm chứng logic nghiệp vụ và kiểm tra chất lượng dữ liệu (giá trị dương, khoảng thời gian hợp lệ).
 
-**How we solved it:**
-- Created **4 custom generic tests** in `dbt/tests/generic/`:
-  1. `test_positive_value.sql` (`column_name <= 0`)
-  2. `test_non_negative.sql` (`column_name < 0`)
-  3. `test_date_not_in_future.sql` (`column_name > getdate()`)
-  4. `test_column_gte_other_column.sql` (`column_name < other_column`)
-- Created **2 singular business logic tests** in `dbt/tests/`:
-  1. `assert_order_dates_logical.sql` — ensures `due_date >= order_date` and `ship_date >= order_date`
-  2. `assert_gold_revenue_matches_silver.sql` — reconciles total Gold daily revenue against Silver `SUM(line_total)` within `0.01`
+**Cách giải quyết:**
+- Tạo **4 custom generic tests** trong `dbt/tests/generic/`:
+  1. `test_positive_value.sql` (kiểm tra giá trị `> 0`)
+  2. `test_non_negative.sql` (kiểm tra giá trị `>= 0`)
+  3. `test_date_not_in_future.sql` (kiểm tra mốc thời gian không vượt quá `getdate()`)
+  4. `test_column_gte_other_column.sql` (kiểm tra `column_name >= other_column`, ví dụ `due_date >= order_date`, `last_order_date >= first_order_date`)
+- Tạo **2 singular business logic tests** trong `dbt/tests/`:
+  1. `assert_order_dates_logical.sql` — xác minh ngày giao hàng (`ship_date`) và ngày đến hạn (`due_date`) không nhỏ hơn ngày đặt hàng (`order_date`).
+  2. `assert_gold_revenue_matches_silver.sql` — đối soát tổng doanh thu bảng `gld_sales_summary` khớp với tổng `line_total` của `slvr_sales_orders` (sai số cho phép `<= 0.01`).
 
-**Real Code Evidence (`dbt/tests/generic/test_column_gte_other_column.sql`):**
+**Bằng chứng mã nguồn thực tế (`dbt/tests/generic/test_column_gte_other_column.sql`):**
 ```sql
 {% test column_gte_other_column(model, column_name, other_column) %}
 
@@ -200,7 +200,7 @@ where {{ column_name }} is not null
 {% endtest %}
 ```
 
-**Real Code Evidence (`dbt/tests/assert_gold_revenue_matches_silver.sql`):**
+**Bằng chứng mã nguồn thực tế (`dbt/tests/assert_gold_revenue_matches_silver.sql`):**
 ```sql
 with silver_total as (
     select coalesce(sum(line_total), 0) as total_rev
@@ -219,7 +219,7 @@ cross join gold_total g
 where abs(s.total_rev - g.total_rev) > 0.01
 ```
 
-**Verified Execution Evidence (`docker compose exec -T dbt dbt test --target dev` & `--target prod`):**
+**Bằng chứng chạy thực tế (`docker compose exec -T dbt dbt test --target dev` & `--target prod`):**
 ```text
 Finished running 186 data tests in 0 hours 0 minutes and 3.83 seconds (3.83s).
 Completed successfully
@@ -228,13 +228,13 @@ Done. PASS=186 WARN=0 ERROR=0 SKIP=0 TOTAL=186
 
 ---
 
-### 2.3 Source Freshness (5 points)
-**Requirements:** Configure freshness checks for all sources, set warning/error thresholds, document expected data latency.
+### 2.3 Source Freshness (5 điểm)
+**Yêu cầu đề bài:** Cấu hình kiểm tra độ tươi dữ liệu cho toàn bộ bảng nguồn, thiết lập ngưỡng warning/error và tài liệu hóa độ trễ kỳ vọng.
 
-**How we solved it:**
-- Configured `loaded_at_field: ModifiedDate` and `freshness` thresholds across all 6 active source tables in `dbt/models/bronze/src_adventureworks.yml`, documenting operational SLAs (`24 hours` for Sales/Person, `7 days` for Production) and explaining the static-dataset `error_after` guard (`10000 days`) for historical AdventureWorks2014 data.
+**Cách giải quyết:**
+- Cấu hình `loaded_at_field: ModifiedDate` và khối `freshness` cho cả 6 bảng nguồn trong `dbt/models/bronze/src_adventureworks.yml`, ghi rõ SLA vận hành (`24 giờ` cho Sales/Person, `7 ngày` cho Production) và giải thích ngưỡng `error_after: 10000 days` để tránh báo lỗi giả trên tập dữ liệu lịch sử tĩnh AdventureWorks2014.
 
-**Real Code Evidence (`dbt/models/bronze/src_adventureworks.yml`, lines 3–18):**
+**Bằng chứng mã nguồn thực tế (`dbt/models/bronze/src_adventureworks.yml`, dòng 3–18):**
 ```yaml
 sources:
   - name: adventureworks
@@ -253,14 +253,14 @@ sources:
 
 ---
 
-## Part 3: Airflow Orchestration (15 points)
+## Part 3: Airflow Orchestration (15 điểm)
 
-**Requirements:** DAG running DBT models in correct order, proper task dependencies, daily/hourly scheduling, error handling & retry logic, data quality checks in pipeline, failure notifications, DAG documentation.
+**Yêu cầu đề bài:** Xây dựng DAG chạy DBT theo đúng thứ tự, thiết lập phụ thuộc task, lập lịch chạy (daily/hourly), xử lý lỗi & retry, tích hợp kiểm tra chất lượng dữ liệu trong pipeline, gửi thông báo khi lỗi và viết tài liệu cho DAG.
 
-**How we solved it:**
-- Upgraded `airflow/dags/dbt_dag.py` (`dbt_transform`) into a **10-task Medallion DAG** with fail-fast quality gates between every layer, `@daily` schedule, 2 retries with exponential backoff, 30-minute task timeout, Markdown `doc_md`, and `on_failure_callback` (`send_failure_notification`) that logs structured JSON alerts to `/opt/airflow/logs/alerts/` and posts to Slack when `SLACK_WEBHOOK_URL` is configured.
+**Cách giải quyết:**
+- Nâng cấp `airflow/dags/dbt_dag.py` (`dbt_transform`) thành **DAG 10 task theo tầng Medallion** với các cổng kiểm thử chặn lỗi giữa từng tầng, lịch chạy `@daily`, retry 2 lần với exponential backoff, giới hạn timeout 30 phút, tài liệu `doc_md` hiển thị trực tiếp trên Airflow UI, và hàm `on_failure_callback` (`send_failure_notification`) tự động ghi file JSON cảnh báo vào `/opt/airflow/logs/alerts/` đồng thời gửi thông báo qua Slack Webhook nếu có biến `SLACK_WEBHOOK_URL`.
 
-**Real Code Evidence (`airflow/dags/dbt_dag.py`, lines 110–194):**
+**Bằng chứng mã nguồn thực tế (`airflow/dags/dbt_dag.py`, dòng 110–194):**
 ```python
 default_args = {
     "owner": "dataops-team",
@@ -302,7 +302,7 @@ with DAG(
     )
 ```
 
-**Verified Execution Evidence (`airflow dags list-import-errors` & `airflow tasks list dbt_transform --tree`):**
+**Bằng chứng kiểm tra thực tế trên container Airflow (`airflow dags list-import-errors` & `airflow tasks list dbt_transform --tree`):**
 ```text
 No data found
 <Task(BashOperator): dbt_deps>
@@ -319,18 +319,18 @@ No data found
 
 ---
 
-## Part 4: CI/CD Pipeline & Deployment Automation (35 points)
+## Part 4: CI/CD Pipeline & Deployment Automation (35 điểm)
 
-### 4.1 Continuous Integration — CI Workflows (10 points)
-**Requirements:** DBT compilation & test on PRs, Python linting (`flake8`, `black`), SQL linting (`sqlfluff`), PR validation (title format, file size, conflicts), automated docs generation.
+### 4.1 Continuous Integration — CI Workflows (10 điểm)
+**Yêu cầu đề bài:** Biên dịch và chạy test DBT trên Pull Request, lint mã nguồn Python (`flake8`, `black`), lint SQL (`sqlfluff`), kiểm tra hợp lệ PR (định dạng tiêu đề, kích thước file, xung đột merge), tự động sinh tài liệu DBT.
 
-**How we solved it:**
-- `.github/workflows/dbt-ci.yml`: Runs `sqlfluff lint models/ --config .sqlfluff`, then spins up a real `mcr.microsoft.com/mssql/server:2019-latest` container, restores `AdventureWorks2014.bak`, and executes `dbt deps`, `dbt parse`, `dbt compile`, `dbt source freshness`, `dbt run`, `dbt test` (186 tests), and `dbt docs generate` + uploads artifacts (`dbt-ci-artifacts`).
-- `.github/workflows/python-quality.yml`: Runs `python -m py_compile airflow/dags/*.py`, `black --check --line-length=120 airflow/dags/`, and `flake8 airflow/dags/ --max-line-length=120`.
-- `.github/workflows/pr-checks.yml`: Enforces Conventional Commits PR title regex (using `env:` binding to prevent script injection), blocks files >1MB, checks for merge conflict markers (`^<{7} `), and posts changed DBT models & PR size into `$GITHUB_STEP_SUMMARY`.
-- `.pre-commit-config.yaml`: Configures local pre-commit hooks (`trailing-whitespace`, `end-of-file-fixer`, `check-yaml`, `check-added-large-files`, `black`, `flake8`).
+**Cách giải quyết:**
+- `.github/workflows/dbt-ci.yml`: Chạy `sqlfluff lint models/ --config .sqlfluff`, sau đó dựng trực tiếp container `mcr.microsoft.com/mssql/server:2019-latest`, khôi phục `AdventureWorks2014.bak`, rồi chạy đầy đủ `dbt deps`, `dbt parse`, `dbt compile`, `dbt source freshness`, `dbt run`, `dbt test` (186 tests) và `dbt docs generate` + upload artifact (`dbt-ci-artifacts`).
+- `.github/workflows/python-quality.yml`: Chạy `python -m py_compile airflow/dags/*.py`, `black --check --line-length=120 airflow/dags/` và `flake8 airflow/dags/ --max-line-length=120`.
+- `.github/workflows/pr-checks.yml`: Kiểm tra tiêu đề PR theo chuẩn Conventional Commits (truyền qua `env:` để tránh lỗi script injection), chặn file >1MB, phát hiện dấu xung đột merge (`^<{7} `) và xuất tóm tắt các model DBT thay đổi vào `$GITHUB_STEP_SUMMARY`.
+- `.pre-commit-config.yaml`: Cấu hình pre-commit hooks cục bộ (`trailing-whitespace`, `end-of-file-fixer`, `check-yaml`, `check-added-large-files`, `black`, `flake8`).
 
-**Real Code Evidence (`.github/workflows/pr-checks.yml`, lines 18–26):**
+**Bằng chứng mã nguồn thực tế (`.github/workflows/pr-checks.yml`, dòng 18–26):**
 ```yaml
       - name: Check PR title format (Conventional Commits)
         env:
@@ -345,20 +345,20 @@ No data found
 
 ---
 
-### 4.2 Continuous Deployment — Automated Deployment (20 points)
-**Requirements:** Auto-trigger on merge to `develop`/`main`, `dbt deps` → `dbt run` → `dbt test`, environment-specific deployments (`dev` vs `prod`), notifications, status badges, rollback capability, pre-deploy validation & post-deploy health checks.
+### 4.2 Continuous Deployment — Tự động hóa Triển khai (20 điểm)
+**Yêu cầu đề bài:** Tự động kích hoạt khi merge vào `develop`/`main`, chạy `dbt deps` → `dbt run` → `dbt test`, triển khai theo môi trường (`dev` vs `prod`), thông báo kết quả, huy hiệu trạng thái trên README, cơ chế rollback, kiểm tra trước và sau triển khai.
 
-**How we solved it:**
+**Cách giải quyết:**
 - `.github/workflows/deploy.yml`:
-  - Auto-routes `develop` → `target=dev` (`bronze/silver/gold`) and `main` → `target=prod` (`prod_bronze/prod_silver/prod_gold`).
-  - Creates a SQL Server backup snapshot (`/tmp/pre_deploy_backup.bak`) before deployment.
-  - Executes pre-deployment validation (`dbt deps` + `dbt parse`), `dbt source freshness`, `dbt run --target <env>`, and `dbt test --target <env>`.
-  - Runs **Post-Deployment Health Checks** verifying row counts across all 5 Gold mart tables.
-  - Implements **Automatic Rollback on Failure** (`if: failure()`) restoring `/tmp/pre_deploy_backup.bak`, plus **Manual Rollback** via `workflow_dispatch` (`rollback_ref` Git SHA/tag).
-  - Publishes a Markdown Deployment Report to `$GITHUB_STEP_SUMMARY`, uploads 30-day deployment logs & docs artifacts, and sends optional Slack alerts.
-  - Displays live CI/CD status badges at the top of `README.md`.
+  - Tự động ánh xạ `develop` → `target=dev` (`bronze/silver/gold`) và `main` → `target=prod` (`prod_bronze/prod_silver/prod_gold`).
+  - Tạo bản sao lưu cơ sở dữ liệu (`/tmp/pre_deploy_backup.bak`) trước khi triển khai.
+  - Thực hiện kiểm tra tiền triển khai (`dbt deps` + `dbt parse`), `dbt source freshness`, `dbt run --target <env>` và `dbt test --target <env>`.
+  - Thực hiện **Post-Deployment Health Checks** truy vấn số lượng bản ghi của cả 5 bảng Gold mart.
+  - Tích hợp **Automatic Rollback on Failure** (`if: failure()`) tự động khôi phục từ `/tmp/pre_deploy_backup.bak`, cùng **Manual Rollback** thông qua `workflow_dispatch` theo mã commit/tag (`rollback_ref`).
+  - Xuất báo cáo triển khai vào `$GITHUB_STEP_SUMMARY`, lưu artifact log & docs trong 30 ngày và hỗ trợ gửi thông báo Slack.
+  - Gắn 3 huy hiệu trạng thái CI/CD trực tiếp trên đầu `README.md`.
 
-**Real Code Evidence (`.github/workflows/deploy.yml`, lines 165–176):**
+**Bằng chứng mã nguồn thực tế (`.github/workflows/deploy.yml`, dòng 165–176):**
 ```yaml
       - name: Automatic Rollback on Failure
         if: failure()
@@ -377,13 +377,13 @@ No data found
 
 ---
 
-### 4.3 Documentation, Monitoring & Verified GitHub Evidence (5 points)
-- Deployment process, rollback procedures, and monitoring metrics are documented in `docs/DEPLOYMENT_RUNBOOK.md` and `README.md`.
-- **Verified Pull Requests (GitFlow):**
-  - PR #1 (`feature/dataops-ci-cd` → `develop`, MERGED): https://github.com/HVK2500/dbt-airflow-dataops/pull/1
-  - PR #2 (`develop` → `main`, MERGED): https://github.com/HVK2500/dbt-airflow-dataops/pull/2
-  - PR #3 (`fix/sonar-security-hardening` → `main`, MERGED — 4/4 checks PASS incl. SonarCloud): https://github.com/HVK2500/dbt-airflow-dataops/pull/3
-- **Verified Green GitHub Actions Runs (12/12 recent runs `success`):**
+### 4.3 Tài liệu Vận hành, Giám sát & Bằng chứng GitHub Thực tế (5 điểm)
+- Quy trình triển khai, hướng dẫn rollback tự động/thủ công và giám sát được viết chi tiết trong `docs/DEPLOYMENT_RUNBOOK.md` và `README.md`.
+- **Các Pull Request đã thực hiện theo GitFlow:**
+  - PR #1 (`feature/dataops-ci-cd` → `develop`, ĐÃ MERGE): https://github.com/HVK2500/dbt-airflow-dataops/pull/1
+  - PR #2 (`develop` → `main`, ĐÃ MERGE): https://github.com/HVK2500/dbt-airflow-dataops/pull/2
+  - PR #3 (`fix/sonar-security-hardening` → `main`, ĐÃ MERGE — 4/4 checks PASS bao gồm SonarCloud): https://github.com/HVK2500/dbt-airflow-dataops/pull/3
+- **Các lượt chạy GitHub Actions xanh thực tế (12/12 lượt gần nhất đều `success`):**
   - `Deploy Pipeline` (`main` / `prod`): https://github.com/HVK2500/dbt-airflow-dataops/actions/runs/50598309684
   - `DBT CI Pipeline` (`main`): https://github.com/HVK2500/dbt-airflow-dataops/actions/runs/50598309702
   - `Deploy Pipeline` (`develop` / `dev`): https://github.com/HVK2500/dbt-airflow-dataops/actions/runs/50598312504
@@ -392,14 +392,14 @@ No data found
 
 ---
 
-## Part 5: Documentation & Presentation (5 points) + Bonus
+## Part 5: Documentation & Presentation (5 điểm) + Bonus
 
-| Deliverable | File / URL | Fact-Check Details |
+| Hạng mục bàn giao | Tệp / Đường dẫn | Chi tiết đối chiếu (Fact-check) |
 |---|---|---|
-| Comprehensive README | [README.md](../README.md) | Live CI/CD badges, Mermaid architecture diagram, 15-min Quick Start, Troubleshooting, Author/Contribution table (`23127059`) |
-| Architecture Documentation & Diagram | [docs/ARCHITECTURE.md](ARCHITECTURE.md) & [docs/architecture_diagram.png](architecture_diagram.png) | Full Medallion lineage, multi-env schema table, Airflow DAG graph, Docker topology, and `1920x1080` PNG diagram |
-| Testing Documentation | [docs/TESTING_GUIDE.md](TESTING_GUIDE.md) | Inventory of all 186 tests, 4 custom generic macros, 2 singular reconciliation tests, and 6 source freshness SLAs |
-| Deployment Runbook | [docs/DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) | GitFlow diagram, 9-step CD workflow, automatic & manual rollback procedures, monitoring & Slack alerts |
-| Setup & Troubleshooting | [SETUP_LINUX_NOTES.md](../SETUP_LINUX_NOTES.md) & [TROUBLESHOOTING.md](../TROUBLESHOOTING.md) | macOS + Ubuntu 24.04 Docker setup notes and common error resolutions |
-| 15-Minute Presentation Deck | [presentation.html](../presentation.html) | 12-slide self-contained HTML deck (16:9 fixed stage, 0 overflow verified) covering Overview, Architecture, Decisions, Challenges & Solutions, Live Demo, Lessons Learned |
-| Video Demo (+5 Bonus) | https://youtu.be/nF4Wu8NIlEY | 5m 32s, 1080p 30fps, Vietnamese deep-male voiceover + subtitles, showing end-to-end Docker/DBT execution, DBT Docs Lineage, Airflow UI, and GitHub Actions CI/CD |
+| Tài liệu README tổng quan | [README.md](../README.md) | Huy hiệu CI/CD thực tế, sơ đồ kiến trúc Mermaid, hướng dẫn cài đặt nhanh (<15 phút), khắc phục sự cố, bảng thông tin tác giả (`23127059`) |
+| Tài liệu & Ảnh Sơ đồ Kiến trúc | [docs/ARCHITECTURE.md](ARCHITECTURE.md) & [docs/architecture_diagram.png](architecture_diagram.png) | Sơ đồ dòng chảy dữ liệu Medallion, bảng tách schema `dev`/`prod`, đồ thị DAG Airflow, kiến trúc Docker và ảnh kiến trúc `1920x1080` PNG |
+| Tài liệu Kiểm thử | [docs/TESTING_GUIDE.md](TESTING_GUIDE.md) | Danh mục đầy đủ 186 bài kiểm thử, 4 macro generic test, 2 bài test đối soát singular và 6 ngưỡng SLA freshness |
+| Sổ tay Triển khai & Rollback | [docs/DEPLOYMENT_RUNBOOK.md](DEPLOYMENT_RUNBOOK.md) | Quy trình GitFlow, 9 bước CD, hướng dẫn rollback tự động/thủ công, giám sát & cảnh báo Slack |
+| Hướng dẫn Cài đặt & Xử lý lỗi | [SETUP_LINUX_NOTES.md](../SETUP_LINUX_NOTES.md) & [TROUBLESHOOTING.md](../TROUBLESHOOTING.md) | Ghi chú triển khai Docker trên macOS & Ubuntu 24.04 và cách xử lý các lỗi thường gặp |
+| Slide Thuyết trình 15 phút | [presentation.html](../presentation.html) | Bộ slide 12 trang HTML độc lập (khung cố định 16:9, không tràn chữ) đủ 6 nội dung đề bài: Tổng quan, Kiến trúc, Quyết định kỹ thuật, Thách thức & Giải pháp, Demo trực tiếp, Bài học rút ra |
+| Video Demo (+5 điểm Bonus) | https://youtu.be/nF4Wu8NIlEY | Thời lượng 5 phút 32 giây, Full HD 1080p 30fps, thuyết minh tiếng Việt giọng nam trầm + phụ đề, quay đầy đủ Docker/DBT, DBT Docs Lineage, Airflow UI và GitHub Actions CI/CD |
