@@ -144,6 +144,7 @@ Full deployment & rollback procedures: [docs/DEPLOYMENT_RUNBOOK.md](docs/DEPLOYM
 
 ## Project Documentation
 
+- [Project Requirements Solution & Evidence Matrix](docs/PROJECT_REQUIREMENTS_SUMMARY.md)
 - [Architecture & Lineage](docs/ARCHITECTURE.md) | [Architecture Diagram (PNG)](docs/architecture_diagram.png)
 - [Testing & Data Quality Guide](docs/TESTING_GUIDE.md)
 - [Deployment Runbook & Rollback Guide](docs/DEPLOYMENT_RUNBOOK.md)
