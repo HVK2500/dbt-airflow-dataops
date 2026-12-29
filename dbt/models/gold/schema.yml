@@ -90,7 +90,7 @@ models:
           - not_null
 
   - name: gld_sales_summary
-    description: Daily sales summary with key business metrics
+    description: Daily sales summary mart with key revenue, customer, and channel KPIs
     columns:
       - name: order_date
         description: Date of orders

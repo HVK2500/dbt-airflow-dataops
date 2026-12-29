@@ -1,8 +1,8 @@
 """Airflow DAG for orchestrating the AdventureWorks DBT DataOps pipeline.
 
 Executes DBT models in Medallion Architecture order (Bronze -> Silver -> Gold),
-enforces data quality gates between layers, checks source freshness, generates
-documentation, and triggers failure notifications.
+enforces data quality gates between layers, validates source freshness SLAs,
+generates DBT documentation/lineage, and sends failure notifications.
 """
 
 from datetime import datetime, timedelta
